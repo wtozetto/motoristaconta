@@ -57,6 +57,11 @@ const RemindersAdmin = lazy(() =>
 const SettingsAdmin = lazy(() =>
   import('./pages/admin/SettingsAdmin').then(({ SettingsAdmin }) => ({ default: SettingsAdmin })),
 )
+const TesteModelosGeminiPage = lazy(() =>
+  import('./pages/TesteModelosGeminiPage').then(({ TesteModelosGeminiPage }) => ({
+    default: TesteModelosGeminiPage,
+  })),
+)
 
 export default function App() {
   return (
@@ -71,6 +76,9 @@ export default function App() {
             }
           >
             <Routes>
+              {import.meta.env.DEV && (
+                <Route path="/teste-modelos-gemini" element={<TesteModelosGeminiPage />} />
+              )}
               <Route path="/login" element={<LoginPage />} />
               <Route
                 path="/assinatura"

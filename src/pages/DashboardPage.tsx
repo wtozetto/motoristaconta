@@ -21,6 +21,8 @@ import {
   type DateRange,
 } from '../lib/periods'
 import { buildTips } from '../lib/tips'
+import { DicaIACard } from '../components/DicaIA'
+import type { DashboardMetrics } from '../lib/gemini-service'
 import { formatBRL, formatKm, formatPercent, formatDateISO, todayISO } from '../lib/format'
 import { buildCombustivelAggregate, calculateCombustivelMetrics, getCombustiveisList, getCombustivelValor } from '../lib/fuel'
 import { getAllManutencaoAlertas, getKmAtual } from '../lib/maintenance'
@@ -830,6 +832,32 @@ export function DashboardPage() {
       {/* Dicas inteligentes */}
       <section aria-label="Dicas">
         <h2 className="mb-2 text-base font-semibold">Dicas</h2>
+
+        {/* Dica com IA Gemini */}
+        <div className="mb-3">
+          <DicaIACard
+            dados={
+              {
+                periodo: PERIOD_LABELS[preset] ?? 'personalizado',
+                ganhosMes: current.totalGanhos,
+                gastosMes: current.totalGastos,
+                kmMes: current.km,
+                diasTrabalhados: current.count,
+                melhorDia:
+                  tips.find((t) => t.id === 'melhor-dia')?.body.match(/em (.+?)\./)?.[1] ?? '—',
+                piorDia: '—',
+                appPrincipal:
+                  tips.find((t) => t.id === 'plataforma')?.body.match(/^(.+?) liderou/)?.[1] ?? 'Geral',
+                metaDiaria:
+                  settings.metaMensal > 0
+                    ? settings.metaMensal / monthDays
+                    : 0,
+                mediaKm: current.mediaGanhoPorKm,
+              } satisfies DashboardMetrics
+            }
+          />
+        </div>
+
         <div className="grid gap-3 md:grid-cols-2">
           {tips.map((tip) => (
             <article
