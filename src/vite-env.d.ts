@@ -5,10 +5,6 @@ interface ImportMetaEnv {
   readonly VITE_DEV_BYPASS_AUTH: string
   readonly VITE_SUPABASE_URL: string
   readonly VITE_SUPABASE_ANON_KEY: string
-  readonly GEMINI_API_KEYS?: string
-  readonly GEMINI_MODEL?: string
-  readonly GEMINI_TEMPERATURE?: string
-  readonly GEMINI_MAX_TOKENS?: string
 }
 
 interface ImportMeta {

@@ -11,25 +11,7 @@ export function TesteModelosGeminiPage() {
     if (!import.meta.env.DEV) return
     async function rodar() {
       setRodando(true)
-      const chaves =
-        (import.meta.env.GEMINI_API_KEYS as string | undefined)
-          ?.split(',')
-          .map((k) => k.trim())
-          .filter(Boolean) ?? []
-      if (chaves.length === 0) {
-        setResultados([
-          {
-            modelo: 'Nenhuma chave configurada',
-            sucesso: false,
-            tempoMs: 0,
-            custoEstimado: '-',
-            observacao: 'Adicione GEMINI_API_KEYS no .env',
-          },
-        ])
-        setRodando(false)
-        return
-      }
-      const res = await testarModelos(chaves[0])
+      const res = await testarModelos()
       setResultados(res)
       setRodando(false)
     }

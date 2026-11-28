@@ -13,10 +13,6 @@ export default defineConfig(({ mode }) => {
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(supabaseUrl),
       'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(supabaseAnonKey),
-      'import.meta.env.GEMINI_API_KEYS': JSON.stringify(env.GEMINI_API_KEYS || ''),
-      'import.meta.env.GEMINI_MODEL': JSON.stringify(env.GEMINI_MODEL || 'gemini-2.0-flash'),
-      'import.meta.env.GEMINI_TEMPERATURE': JSON.stringify(env.GEMINI_TEMPERATURE || '0.7'),
-      'import.meta.env.GEMINI_MAX_TOKENS': JSON.stringify(env.GEMINI_MAX_TOKENS || '512'),
     },
     plugins: [
       react(),
