@@ -41,14 +41,99 @@ npm run preview
 | `SUPABASE_ANON_KEY` | Sim | Chave pública anon; fallback de build e validação de sessão nas APIs |
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Opcional | Sobrescrevem os valores públicos Supabase usados pelo frontend |
 | `SUPABASE_SERVICE_ROLE_KEY` | Sim, para APIs administrativas | Chave secreta; configure apenas no ambiente server-side, nunca no frontend |
+| `GEMINI_API_KEYS` | Sim, para dicas com IA | Lista separada por vírgulas de chaves do Gemini; exclusiva do backend |
+| `GEMINI_MODEL` | Não | Modelo padrão usado pela dica; fallback interno `gemini-2.0-flash` |
+| `GEMINI_TEMPERATURE` | Não | Temperatura da geração; fallback interno `0.7` |
+| `GEMINI_MAX_TOKENS` | Não | Limite máximo de tokens; fallback interno `512` |
 
 Arquivo de exemplo: `.env.example` (contém apenas nomes e valores vazios; não coloque chaves secretas no frontend).
 
 O login Google real **não dá para automatizar de ponta a ponta** neste repositório. A guarda de rota é coberta nos testes com sessão mockada no LocalStorage.
 
+## 🤖 Dicas Inteligentes com IA Gemini
+
+O Dashboard pode mostrar um card chamado **🤖 Dica Inteligente**. A integração foi movida para funções serverless para impedir que chaves da API sejam incluídas no JavaScript enviado ao navegador.
+
+### Arquitetura
+
+- `src/lib/gemini-service.ts`: cliente do frontend. Consulta `/api/gemini-suggestion`, usa cache local por dois horas e aplica fallback seguro em caso de indisponibilidade.
+- `src/components/DicaIA.tsx`: mostra temporariamente **Analisando seus dados…**, depois apresenta a dica da IA, do cache ou o fallback.
+- `api/gemini-suggestion.ts`: recebe os dados agregados do Dashboard, monta o prompt e chama a Gemini API no servidor.
+- `api/test-models.ts`: em desenvolvimento/Preview, consulta a lista de modelos disponíveis e testa cada modelo com `generateContent`.
+- `src/pages/TesteModelosGeminiPage.tsx`: interface disponível em `/teste-modelos-gemini` somente durante o desenvolvimento local.
+- `.env`: mantém chaves locais ignoradas pelo Git. `.env.example` contém apenas nomes e valores não secretos.
+- `vite.config.ts`: não expõe `GEMINI_*` por `import.meta.env`.
+
+A rotação de chaves acontece em `api/gemini-suggestion.ts`. As chaves são separadas por vírgulas em `GEMINI_API_KEYS`; se uma falhar, a próxima chave é tentada. Nenhuma chave Gemini pode ser adicionada com prefixo `VITE_` ou transferida para o frontend.
+
+### Testar localmente
+
+Os testes completos da interface continuam em `npm run dev`, mas as rotas da Vercel não são servidas pelo Vite. Use o ambiente serverless da Vercel para executar a integração completa:
+
+```bash
+npx vercel dev
+```
+
+Em seguida, acesse `/teste-modelos-gemini` e aguarde a tabela carregar. Escolha um modelo que:
+
+- retorne `✅ OK`;
+- tenha tempo baixo;
+- tenha custo estimado baixo;
+- seja disponibilizado pela conta Gemini usada pelo projeto.
+
+Depois configure localmente no `.env`:
+
+```dotenv
+GEMINI_API_KEYS=chave1,chave2,chave3
+GEMINI_MODEL=gemini-2.0-flash
+GEMINI_TEMPERATURE=0.7
+GEMINI_MAX_TOKENS=512
+```
+
+Substitua `gemini-2.0-flash` pelo modelo escolhido. O `.env` não deve ser enviado ao GitHub.
+
+Durante o teste nesta máquina, `npx vercel dev` encontrou uma restrição `EPERM` do Windows ao criar symlinks no cache da CLI da Vercel. Esse problema impede temporariamente o ambiente serverless local, mas não impede o build ou o deploy na Vercel.
+
+### Configuração na Vercel
+
+Em **Settings → Environment Variables**, adicione estas variáveis em **Production** e **Preview**:
+
+| Variável | Valor sugerido |
+| --- | --- |
+| `GEMINI_API_KEYS` | Lista real das chaves, separadas por vírgulas |
+| `GEMINI_MODEL` | Modelo confirmado nos testes ou `gemini-2.0-flash` |
+| `GEMINI_TEMPERATURE` | `0.7` |
+| `GEMINI_MAX_TOKENS` | `512` |
+
+Não marque essas variáveis como visíveis ao navegador. Após salvar, faça **Redeploy** do deployment alvo.
+
+### Validação
+
+Validações executadas em 28 de novembro de 2026:
+
+- `npm run build`: passou.
+- `npm test`: 13 arquivos e 84 testes passaram.
+- `npm run lint`: passou sem erros; foram reportados avisos React preexistentes em hooks e componentes.
+- As chamadas Gemini antigas foram removidas do bundle; não foram encontrados nomes `GEMINI_*` nem valores no formato `AIza...` em `dist`.
+- A verificação externa da lista de modelos retornou HTTP 404 para os nomes fixos anteriormente usados. A implementação atual evita essa fragilidade consultando os modelos disponíveis no servidor antes dos testes.
+
+Para validar em produção:
+
+1. Confirme o deployment como **Ready**.
+2. Abra `https://motoristacont.vercel.app/dashboard`.
+3. Faça login com uma conta que tenha acesso à aplicação.
+4. Confirme o card **🤖 Dica Inteligente**.
+5. Confirme o estado temporário **Analisando seus dados…**.
+6. Confirme uma dica exibida como resposta da IA, cache ou fallback.
+7. Não deve haver erro HTTP 500 na chamada `/api/gemini-suggestion`.
+
 ## Supabase no VS Code
 
 O workspace recomenda a extensão `Supabase.vscode-supabase-extension`. Ela usa a Supabase CLI e uma instância local para inspecionar o schema e criar migrations guiadas pelo Copilot.
+
+### Certificado SSL do banco de dados
+
+O arquivo `prod-ca-2021.crt`, na raiz do projeto, é o certificado SSL/CA do banco de dados Supabase. Ele pode ser usado por ferramentas de conexão que precisem validar o certificado TLS do servidor. O arquivo não contém credenciais e não é carregado automaticamente pela aplicação.
 
 1. Instale a extensão recomendada quando o VS Code solicitar.
 2. Instale a [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) e o Docker Desktop.
@@ -104,9 +189,10 @@ Sem Client ID o app ainda abre uma tela de login polida explicando a configuraç
 1. Crie um repositório no GitHub e envie este projeto (o usuário faz o `git` / push).
 2. Em [Vercel](https://vercel.com): **Add New Project** → importe o repo.
 3. Framework: Vite. Build: `npm run build`. Output: `dist`. A função em `api/` é implantada como backend serverless.
-4. Em **Settings → Environment Variables** adicione `VITE_GOOGLE_CLIENT_ID`, `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (Production e Preview). Mantenha a chave de serviço somente no ambiente server-side.
-5. Deploy. O arquivo `vercel.json` reescreve as rotas do app para `index.html` (SPA); a rota da API é servida pela função serverless.
-6. Copie a URL `https://….vercel.app` e cole nas **origens JavaScript autorizadas** do Client ID.
+4. Em **Settings → Environment Variables** adicione `VITE_GOOGLE_CLIENT_ID`, `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` (Production e Preview). Mantenha as chaves de serviço somente no ambiente server-side.
+5. Para o Gemini, adicione `GEMINI_API_KEYS`, `GEMINI_MODEL`, `GEMINI_TEMPERATURE` e `GEMINI_MAX_TOKENS` em Production e Preview.
+6. Deploy. O arquivo `vercel.json` reescreve as rotas do app para `index.html` (SPA); a rota da API é servida pela função serverless.
+7. Copie a URL `https://….vercel.app` e cole nas **origens JavaScript autorizadas** do Client ID.
 
 CLI (se você já estiver autenticado):
 
@@ -302,9 +388,13 @@ Configure no ambiente server-side da Vercel:
 | `APP_URL` | URL pública do app usada no retorno do checkout |
 | `CRON_SECRET` | Segredo enviado pela Vercel Cron para a régua diária |
 | `RESEND_API_KEY` | Opcional; envio de e-mail de vencimento via Resend |
+| `GEMINI_API_KEYS` | Lista separada por vírgulas de chaves Gemini, exclusivamente server-side |
+| `GEMINI_MODEL` | Modelo Gemini usado pelas dicas |
+| `GEMINI_TEMPERATURE` | Temperatura da geração |
+| `GEMINI_MAX_TOKENS` | Máximo de tokens da geração |
 
 Cadastre `https://seu-dominio/api/webhook-mercadopago` como URL de webhook no Mercado Pago e habilite eventos de pagamentos e assinaturas (preapproval). A API valida a assinatura HMAC antes de consultar o recurso diretamente no Mercado Pago. O job `/api/billing-cron` roda diariamente pela configuração em `vercel.json`, envia avisos in-app, suspende assinaturas após a tolerância e processa lembretes recorrentes. Para e-mail, configure a `RESEND_API_KEY` e o remetente verificado em **Admin → Configurações** (ou `EMAIL_FROM` no servidor).
 
-Configure `VITE_GOOGLE_CLIENT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `APP_URL` e `CRON_SECRET` nas variáveis da Vercel. `RESEND_API_KEY` e `EMAIL_FROM` são opcionais. Não cadastre chaves privadas com prefixo `VITE_`.
+Configure `VITE_GOOGLE_CLIENT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `APP_URL` e `CRON_SECRET` nas variáveis da Vercel. `RESEND_API_KEY`, `EMAIL_FROM`, `GEMINI_API_KEYS`, `GEMINI_MODEL`, `GEMINI_TEMPERATURE` e `GEMINI_MAX_TOKENS` são opcionais ou dependem da integração correspondente. Não cadastre chaves privadas com prefixo `VITE_`.
 
 O painel fica em `/admin` e exige papel `admin` no perfil Supabase. O checkout e o webhook não são simulados quando as credenciais do Mercado Pago estão ausentes; nesse caso, o endpoint retorna erro explícito e o restante do app local continua disponível.
