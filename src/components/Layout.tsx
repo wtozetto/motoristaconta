@@ -276,7 +276,7 @@ export function Layout() {
                   {secaoAtual}
                 </p>
                 <p className="truncate text-xs leading-tight text-slate-500 dark:text-slate-400">
-                  {session?.name}
+                  {session?.name?.split(' ')[0]}
                 </p>
               </div>
             </div>

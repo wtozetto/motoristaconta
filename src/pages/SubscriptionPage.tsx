@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useSubscription } from '../hooks/useSubscription'
 import type { Plan } from '../types/admin'
 import { getAccessToken, supabase } from '../services/supabase'
@@ -97,6 +97,15 @@ export function SubscriptionPage() {
 
   return (
     <main className="page-shell page-shell--media min-h-dvh space-y-6 px-4 py-6 sm:px-8 sm:py-10">
+      <nav aria-label="Voltar" className="flex items-center justify-between gap-3">
+        <Link to="/dashboard" className="flex min-h-11 items-center gap-2.5 font-bold">
+          <img src="/icon-192.png" alt="" className="h-9 w-9 object-contain" />
+          MotoristaConta
+        </Link>
+        <Link to="/dashboard" className="btn-secondary flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold">
+          Voltar ao aplicativo
+        </Link>
+      </nav>
       <header className="page-header">
         <div>
         <h1 className="text-2xl font-bold">Planos e assinatura</h1>
