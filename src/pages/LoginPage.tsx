@@ -70,7 +70,7 @@ export function LoginPage() {
 
   if (passwordRecovery && !ready) {
     return (
-      <div className="login-page flex min-h-dvh items-center justify-center px-4 py-8">
+      <div className="login-page flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
         <p role="status" className="login-card rounded-2xl p-6 text-sm">Validando link de recuperação...</p>
       </div>
     )
@@ -78,10 +78,10 @@ export function LoginPage() {
 
   if (passwordRecovery && ready && !session) {
     return (
-      <div className="login-page flex min-h-dvh items-center justify-center px-4 py-8">
-        <main className="login-card w-full max-w-md rounded-2xl p-6 sm:p-8">
-          <h1 className="text-xl font-bold text-[#0C5C38]">Link de recuperação inválido</h1>
-          <p className="mt-2 text-sm text-[#5F7468]">
+      <div className="login-page flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+        <main className="login-card w-full max-w-md p-6 sm:p-8">
+          <h1 className="text-xl font-bold text-emerald-800 dark:text-emerald-300">Link de recuperação inválido</h1>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             O link expirou ou não pôde ser validado. Solicite um novo link para redefinir sua senha.
           </p>
           <button
@@ -139,33 +139,36 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login-page flex min-h-dvh items-center justify-center px-4 py-8">
-      <main className="login-card w-full max-w-md rounded-2xl p-6 sm:p-8">
-        <div className="mb-6 text-center">
+    <div className="login-page flex min-h-dvh items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+      <main className="login-card grid w-full max-w-md overflow-hidden lg:max-w-4xl lg:grid-cols-[0.9fr_1.1fr]">
+        <section className="p-6 pb-0 sm:p-8 sm:pb-0 lg:flex lg:flex-col lg:justify-center lg:bg-emerald-800 lg:p-10 lg:text-white dark:lg:bg-emerald-950">
+        <div className="mb-6 text-center lg:text-left">
           <img
             src="/icon-192.png"
             alt=""
-            className="login-logo mx-auto mb-3 h-16 w-16 object-contain"
+            className="login-logo mx-auto mb-3 h-16 w-16 object-contain lg:mx-0 lg:h-20 lg:w-20"
           />
-          <h1 className="text-2xl font-bold tracking-tight text-[#0C5C38]">MotoristaConta</h1>
-          <p className="mt-1 text-sm text-[#5F7468]">
+          <h1 className="font-bold tracking-tight text-emerald-800 lg:text-white dark:text-emerald-300">MotoristaConta</h1>
+          <p className="mt-1 text-sm text-slate-500 lg:text-emerald-100 dark:text-slate-400">
             Controle de gastos, ganhos e rotas para motoristas.
           </p>
         </div>
-        <ul className="mb-6 space-y-2 text-sm text-[#5F7468]">
+        <ul className="mb-6 space-y-2.5 text-sm text-slate-500 lg:mb-0 lg:text-emerald-50 dark:text-slate-400">
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#806000]" aria-hidden="true">•</span>
+            <span className="mt-0.5 font-bold text-amber-700 lg:text-amber-300" aria-hidden="true">✓</span>
             <span>Controle de gastos, ganhos e rotas em tempo real.</span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#806000]" aria-hidden="true">•</span>
+            <span className="mt-0.5 font-bold text-amber-700 lg:text-amber-300" aria-hidden="true">✓</span>
             <span>Login seguro com Google.</span>
           </li>
           <li className="flex items-start gap-2">
-            <span className="mt-0.5 text-[#806000]" aria-hidden="true">•</span>
+            <span className="mt-0.5 font-bold text-amber-700 lg:text-amber-300" aria-hidden="true">✓</span>
             <span>Backup automático dos seus dados.</span>
           </li>
         </ul>
+        </section>
+        <section className="p-6 pt-2 sm:p-8 sm:pt-2 lg:flex lg:flex-col lg:justify-center lg:p-10">
         {!passwordRecovery ? <GoogleSignIn /> : null}
         {supabase ? (
           <section className="mt-6 border-t border-[rgba(212,175,55,0.15)] pt-5">
@@ -251,21 +254,22 @@ export function LoginPage() {
           aria-live="polite"
         >
           {!loading && userCount !== null ? (
-            <p className="text-sm text-[#5F7468]">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Já com outros{' '}
-              <span className="font-semibold text-[#D4AF37]">
+              <span className="font-semibold text-amber-700 dark:text-amber-300">
                 {userCount.toLocaleString('pt-BR')}
               </span>{' '}
               motoristas cadastrados
             </p>
           ) : loading ? (
-            <span className="text-sm text-[#5F7468]/60">Carregando...</span>
+            <span className="text-sm text-slate-500 dark:text-slate-400/60">Carregando...</span>
           ) : null}
         </div>
-        <p className="mt-6 text-xs leading-5 text-[#5F7468]">
+        <p className="mt-6 text-xs leading-5 text-slate-500 dark:text-slate-400">
           O login pede acesso ao Drive só para arquivos criados por este app
           (MotoristaConta-dados.json e MotoristaConta-acessos.json).
         </p>
+        </section>
       </main>
     </div>
   )

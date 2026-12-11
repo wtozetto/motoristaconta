@@ -22,17 +22,19 @@ export function CategoriasPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header>
+    <div className="page-shell page-shell--estreita space-y-6">
+      <header className="page-header">
+        <div>
         <h1 className="text-2xl font-bold">Categorias personalizadas</h1>
         <p className="text-sm text-slate-500">
           Gerencie as categorias de gastos e manutenções disponíveis nos formulários.
         </p>
+      </div>
       </header>
 
       <form
         onSubmit={(event) => void submit(event)}
-        className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row dark:border-slate-800 dark:bg-slate-900"
+        className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white surface-card p-4 sm:flex-row dark:border-slate-800 dark:bg-slate-900"
       >
         <label className="flex-1 text-sm">
           {editing ? 'Editar categoria' : 'Nova categoria'}
@@ -72,7 +74,7 @@ export function CategoriasPage() {
       <section className="space-y-2">
         <h2 className="font-semibold">Categorias cadastradas ({categoriasManutencao.length})</h2>
         {categoriasManutencao.length ? (
-          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+          <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white surface-card dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
             {categoriasManutencao.map((category) => (
               <li key={category} className="flex items-center justify-between gap-3 p-3">
                 <span className="text-sm font-medium">{category}</span>

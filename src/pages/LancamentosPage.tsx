@@ -18,10 +18,12 @@ export function LancamentosPage() {
   )
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
-      <header>
+    <div className="page-shell page-shell--media space-y-5">
+      <header className="page-header">
+        <div>
         <h1 className="text-2xl font-bold">Lançamentos</h1>
         <p className="text-sm text-slate-500">Registre o dia de trabalho. A data começa em hoje.</p>
+      </div>
       </header>
       <PlatformFilterBar value={filter} onChange={setFilter} />
       <RegistroForm

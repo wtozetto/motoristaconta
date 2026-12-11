@@ -39,7 +39,7 @@ export function MetricCard({ label, value, kind, tone = 'neutral', trend, hint }
 
   return (
     <article
-      className={`rounded-2xl border bg-white p-4 shadow-sm dark:bg-slate-900 ${
+      className={`surface-card min-w-0 rounded-2xl border p-4 sm:p-5 ${
         tone === 'expense'
           ? 'card-hover-gastos borda-gastos'
           : 'card-hover-dourado border-amber-200/60 dark:border-amber-900/30'
@@ -49,7 +49,7 @@ export function MetricCard({ label, value, kind, tone = 'neutral', trend, hint }
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
         {label}
       </p>
-      <p className={`mt-1 text-xl font-semibold tabular-nums ${toneClass}`}>{formatted}</p>
+      <p className={`mt-1 break-words text-xl font-bold tabular-nums sm:text-2xl ${toneClass}`}>{formatted}</p>
       {hasTrend ? (
         <p className={`mt-2 text-xs font-medium ${trendClass}`} aria-label={`Tendência: ${trendLabel}`}>
           <span aria-hidden="true">{trendArrow}</span> {trendLabel}

@@ -33,7 +33,7 @@ export function GoogleSignIn() {
           size: 'large',
           text: 'signin_with',
           shape: 'rectangular',
-          width: 320,
+          width: Math.max(240, Math.min(320, buttonRef.current.clientWidth || 320)),
           locale: 'pt-BR',
         })
       })
@@ -48,7 +48,7 @@ export function GoogleSignIn() {
   return (
     <div className="flex flex-col items-center gap-4">
       {clientId ? (
-        <div className="relative min-h-10 w-full">
+        <div className="relative flex min-h-11 w-full justify-center [&>div]:max-w-full">
           <div ref={buttonRef} className={busy ? 'pointer-events-none opacity-50' : ''} />
           {busy ? <span className="mt-2 block text-center text-sm">Conectando…</span> : null}
         </div>

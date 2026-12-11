@@ -100,15 +100,15 @@ export function ManutencaoPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="page-shell page-shell--larga space-y-6">
+      <header className="page-header">
         <div>
           <h1 className="text-2xl font-bold">Manutenção Veicular</h1>
           <p className="text-sm text-slate-500">
             Controle preventivo de revisões, trocas de óleo, pneus e despesas com a oficina.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() =>
@@ -282,7 +282,7 @@ export function ManutencaoPage() {
       </div>
 
       {/* Tabela de Histórico */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="table-scroll overflow-x-auto rounded-2xl border border-slate-200 bg-white surface-card shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {filtered.length === 0 ? (
           <p className="p-8 text-center text-sm text-slate-500">
             Nenhuma manutenção encontrada neste filtro.
@@ -503,7 +503,7 @@ function ManutencaoForm({ editing, kmAtual, customCategories, onCancel, onSubmit
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-3xl border border-emerald-500/30 bg-white p-5 shadow-lg dark:border-emerald-500/20 dark:bg-slate-900"
+      className="surface-card space-y-4 rounded-3xl border-emerald-500/30 shadow-lg dark:border-emerald-500/20"
     >
       <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">
@@ -518,7 +518,7 @@ function ManutencaoForm({ editing, kmAtual, customCategories, onCancel, onSubmit
         </button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3">
         <div className="flex flex-col gap-1">
           <label htmlFor="m-data" className="text-sm font-medium">
             Data da realização <span className="text-rose-500">*</span>

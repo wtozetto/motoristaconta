@@ -4,22 +4,186 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-html,
-body,
-#root {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
   min-height: 100%;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  min-height: 100dvh;
+  overflow-x: clip;
   background-color: var(--fundo-pagina);
   color: var(--texto-principal);
   font-family: var(--font-sans);
+  font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
   min-height: 100dvh;
+  overflow-x: clip;
+}
+
+/* Hierarquia tipográfica fluida: cresce com a tela sem saltos */
+h1 {
+  font-size: clamp(1.5rem, 1.25rem + 1.4vw, 2.125rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+p,
+li,
+td,
+th {
+  overflow-wrap: break-word;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+/* Gráficos (Recharts) nunca estouram o cartão */
+.recharts-wrapper,
+.recharts-surface {
+  max-width: 100%;
+}
+
+.recharts-responsive-container {
+  min-width: 0;
+}
+
+/* Alvos de toque confortáveis em qualquer dispositivo */
+button,
+[role='button'],
+[role='tab'],
+[role='radio'],
+summary {
+  min-height: var(--toque-minimo);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Campos: 48px de altura e fonte de 16px evitam zoom automático no iOS */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+select,
+textarea {
+  min-height: var(--campo-altura);
+  max-width: 100%;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-md);
+  background-color: var(--fundo-elevado);
+  color: var(--texto-principal);
+  font: inherit;
+  font-size: max(1rem, 1em);
+  transition: border-color var(--transicao), box-shadow var(--transicao);
+}
+
+textarea {
+  min-height: 6rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: var(--verde-principal);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--texto-secundario);
+  opacity: 0.85;
+}
+
+label {
+  line-height: 1.4;
+}
+
+/* Foco sempre visível para teclado, sem depender só de cor */
+:focus-visible {
+  outline: 3px solid var(--dourado);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm);
+}
+
+input:not([type='checkbox']):not([type='radio']):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--verde-secundario);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--verde-secundario) 28%, transparent);
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--perigo);
+}
+
+/* Tabelas legíveis; a rolagem fica no contêiner .table-scroll */
+table {
+  max-width: none;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.75rem;
+  vertical-align: top;
+}
+
+::selection {
+  background: rgba(240, 215, 108, 0.55);
+  color: #17251c;
+}
+
+/* Em telas bem pequenas, grades de 2 colunas de métricas respiram melhor */
+@media (max-width: 22.5rem) {
+  .app-content {
+    padding-inline: 0.75rem;
+  }
 }

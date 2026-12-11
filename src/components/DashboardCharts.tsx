@@ -168,7 +168,7 @@ export function DashboardCharts({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2">
       <ChartCard title="Participação por aplicativo">
         <ResponsiveContainer width="100%" height={260}>
           <PieChart>
@@ -303,7 +303,7 @@ export function CombustivelCharts({ registros, grouping }: CombustivelChartsProp
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2">
       <ChartCard title="Distribuição por tipo de combustível">
         {pieData.length > 0 ? (
           <ResponsiveContainer width="100%" height={260}>
@@ -399,7 +399,7 @@ export function ManutencaoCharts({ manutencoes }: ManutencaoChartsProps) {
     .map(([mes, valor]) => ({ mes, valor }))
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 xl:grid-cols-2">
       <ChartCard title="Gastos com manutenção por categoria">
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={categoryData} layout="vertical" margin={{ left: 20 }}>
@@ -429,7 +429,7 @@ export function ManutencaoCharts({ manutencoes }: ManutencaoChartsProps) {
 
 export function ChartCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
       <h3 className="mb-3 text-sm font-semibold">{title}</h3>
       {children}
     </section>

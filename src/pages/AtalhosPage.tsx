@@ -8,14 +8,16 @@ const SHORTCUTS = [
 
 export function AtalhosPage() {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header>
+    <div className="page-shell page-shell--estreita space-y-6">
+      <header className="page-header">
+        <div>
         <h1 className="text-2xl font-bold">Ajuda e atalhos do teclado</h1>
         <p className="text-sm text-slate-500">
           Os atalhos não são acionados enquanto você digita em um campo de formulário.
         </p>
+      </div>
       </header>
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white surface-card dark:border-slate-800 dark:bg-slate-900">
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {SHORTCUTS.map(({ keys, action }) => (
             <li key={keys} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">

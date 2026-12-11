@@ -8,31 +8,31 @@ export function DriveBadge() {
   const isRemoteUpdate = status === 'ok' && Boolean(message?.includes('versão mais recente do Google Drive'))
 
   const badge = isSyncing
-    ? { icon: '🔄', label: 'Sincronizando', color: 'text-dourado glow-dourado' }
+    ? { icon: '↻', label: 'Sincronizando', color: 'text-dourado glow-dourado' }
     : status === 'error'
-      ? { icon: '⚠️', label: 'Falha na sincronização', color: 'text-rose-600 dark:text-rose-400' }
+      ? { icon: '!', label: 'Falha na sincronização', color: 'text-rose-600 dark:text-rose-400' }
       : status === 'reconnect'
-        ? { icon: '☁️', label: 'Drive desconectado', color: 'text-amber-600 dark:text-amber-400' }
+        ? { icon: '☁', label: 'Drive desconectado', color: 'text-amber-600 dark:text-amber-400' }
       : isMerged
-        ? { icon: '🔄', label: 'Dados mesclados', color: 'text-dourado' }
+        ? { icon: '↻', label: 'Dados mesclados', color: 'text-dourado' }
         : isLocalUpdate
-          ? { icon: '⬆️', label: 'Atualizado localmente', color: 'text-blue-600 dark:text-blue-400' }
+          ? { icon: '↑', label: 'Atualizado localmente', color: 'text-blue-600 dark:text-blue-400' }
           : isRemoteUpdate
-            ? { icon: '⬇️', label: 'Atualizado pelo Drive', color: 'text-violet-600 dark:text-violet-400' }
+            ? { icon: '↓', label: 'Atualizado pelo Drive', color: 'text-violet-600 dark:text-violet-400' }
             : status === 'dev'
-              ? { icon: '✅', label: 'Modo de teste', color: 'text-slate-500' }
+              ? { icon: '✓', label: 'Modo de teste', color: 'text-slate-500' }
               : status === 'offline'
-                ? { icon: '☁️', label: 'Sem conexão', color: 'text-dourado' }
+                ? { icon: '☁', label: 'Sem conexão', color: 'text-dourado' }
                 : { icon: '✓', label: 'Sincronizado', color: 'text-verde' }
 
   return (
     <div className="space-y-1">
       <p
-        className={`flex items-center gap-1.5 text-[11px] font-medium leading-tight ${badge.color}`}
+        className={`flex items-center gap-1.5 text-xs font-semibold leading-tight ${badge.color}`}
         role="status"
         title={message ?? undefined}
       >
-        <span aria-hidden="true">{badge.icon}</span>
+        <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-current/10 text-[11px] font-bold">{badge.icon}</span>
         {status === 'error' && message ? message : badge.label}
       </p>
       {isSyncing ? (

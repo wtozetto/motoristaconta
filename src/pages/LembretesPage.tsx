@@ -149,12 +149,14 @@ export function LembretesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold">Lembretes e vencimentos</h1>
-        <p className="text-sm text-slate-500">
-          Cadastre contas do veículo e acompanhe os prazos em ordem de vencimento.
-        </p>
+    <div className="page-shell page-shell--media space-y-6">
+      <header className="page-header">
+        <div>
+          <h1 className="text-2xl font-bold">Lembretes e vencimentos</h1>
+          <p className="text-sm text-slate-500">
+            Cadastre contas do veículo e acompanhe os prazos em ordem de vencimento.
+          </p>
+        </div>
         <button
           type="button"
           onClick={() =>
@@ -167,7 +169,7 @@ export function LembretesPage() {
               })),
             )
           }
-          className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900"
+          className="btn-secondary px-4 text-sm"
         >
           Exportar lembretes em PDF
         </button>

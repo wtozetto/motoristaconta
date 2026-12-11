@@ -21,10 +21,10 @@ export function TesteModelosGeminiPage() {
   if (import.meta.env.PROD) return null
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="page-shell page-shell--media px-4 py-6 sm:px-6 sm:py-8">
       <h1 className="text-xl font-bold mb-4">🧪 Teste de Modelos Gemini</h1>
       {rodando && <p>Testando modelos… aguarde.</p>}
-      <div className="overflow-x-auto">
+      <div className="table-scroll overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left">

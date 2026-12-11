@@ -213,16 +213,18 @@ export function ConfigPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header>
+    <div className="page-shell page-shell--estreita space-y-6">
+      <header className="page-header">
+        <div>
         <h1 className="text-2xl font-bold">Configurações</h1>
         <p className="text-sm text-slate-500">
           Preferências locais, metas, alertas de manutenção e backup em nuvem.
         </p>
+      </div>
       </header>
 
       {/* Metas financeiras */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Metas Financeiras</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
@@ -278,7 +280,7 @@ export function ConfigPage() {
       </section>
 
       {/* Alertas de Manutenção */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Notificações de vencimentos</h2>
         <label className="mt-3 flex items-start gap-3 text-sm">
           <input
@@ -295,7 +297,7 @@ export function ConfigPage() {
       </section>
 
       {/* Alertas de Manutenção */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Alertas de Manutenção Preventiva</h2>
         <p className="mt-1 text-xs text-slate-500">
           Configure com quanta antecedência o aplicativo deve avisar sobre manutenções próximas de
@@ -336,7 +338,7 @@ export function ConfigPage() {
       </section>
 
       {/* Aparência */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Aparência</h2>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Tema">
           {(
@@ -368,7 +370,7 @@ export function ConfigPage() {
       </section>
 
       {/* Backup e exportação */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Backup e exportação</h2>
         <p className="mt-1 text-xs text-slate-500">
           Os arquivos exportados contêm todos os lançamentos diários, histórico de manutenções e
@@ -420,7 +422,7 @@ export function ConfigPage() {
       </section>
 
       {/* Google Drive */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Google Drive (automático)</h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           O aplicativo compara a data de modificação entre este aparelho e o Google Drive,
@@ -504,7 +506,7 @@ export function ConfigPage() {
       </section>
 
       {/* Conta */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Conta</h2>
         <dl className="mt-3 space-y-1 text-sm">
           <div className="flex justify-between gap-4">
