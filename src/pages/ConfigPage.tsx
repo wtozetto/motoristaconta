@@ -439,7 +439,9 @@ export function ConfigPage() {
               ? 'sincronizando…'
               : status === 'error'
                 ? 'falhou'
-                : status === 'dev'
+                : status === 'reconnect'
+                  ? 'desconectado'
+                  : status === 'dev'
                   ? 'modo de teste (sem Drive)'
                   : 'aguardando'}
           {lastSyncAt
@@ -451,12 +453,16 @@ export function ConfigPage() {
             className={`mt-2 text-sm font-medium ${
               status === 'error'
                 ? 'text-rose-600 dark:text-rose-400'
-                : driveMessage.includes('Mesclagem')
+                : status === 'reconnect' || driveMessage.includes('Mesclagem')
                   ? 'text-amber-600 dark:text-amber-400'
                   : 'text-emerald-600 dark:text-emerald-400'
             }`}
           >
-            {status === 'error' ? '🔴 ' : driveMessage.includes('Mesclagem') ? '⚠️ ' : '✅ '}
+            {status === 'error'
+              ? '🔴 '
+              : status === 'reconnect' || driveMessage.includes('Mesclagem')
+                ? '⚠️ '
+                : '✅ '}
             {driveMessage}
           </p>
         ) : null}
@@ -466,7 +472,7 @@ export function ConfigPage() {
             disabled={isSyncing}
             onClick={() => {
               setIsSyncing(true)
-              void syncNow()
+              void syncNow(true)
                 .catch((err: unknown) =>
                   setError(err instanceof Error ? err.message : 'Falha ao sincronizar.'),
                 )

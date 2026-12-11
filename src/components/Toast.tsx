@@ -16,7 +16,7 @@ export function Toast({ message, status }: ToastProps) {
     return () => window.clearTimeout(timer)
   }, [key])
 
-  if (!message || !key || dismissedKey === key) return null
+  if (!message || !key || dismissedKey === key || status === 'reconnect') return null
 
   const style =
     status === 'error'

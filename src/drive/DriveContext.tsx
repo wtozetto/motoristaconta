@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useAuth } from '../auth/AuthContext'
+import { DRIVE_RECONNECT_MESSAGE, isDriveReconnectError } from '../auth/gis'
 import { useData } from '../data/DataContext'
 import { parseBackupJson, serializeBackup } from '../lib/backup'
 import { useTheme } from '../theme/ThemeContext'
@@ -31,14 +32,22 @@ import {
   setLocalSincronizacaoStamp,
 } from './syncStorage'
 
-export type DriveStatus = 'idle' | 'connecting' | 'syncing' | 'ok' | 'offline' | 'error' | 'dev'
+export type DriveStatus =
+  | 'idle'
+  | 'connecting'
+  | 'syncing'
+  | 'ok'
+  | 'offline'
+  | 'reconnect'
+  | 'error'
+  | 'dev'
 
 interface DriveContextValue {
   status: DriveStatus
   message: string | null
   lastSyncAt: string | null
   isInitialSyncing: boolean
-  syncNow: () => Promise<void>
+  syncNow: (interactive?: boolean) => Promise<void>
   reconnect: () => Promise<void>
 }
 
@@ -171,7 +180,7 @@ export function DriveProvider({ children }: { children: ReactNode }) {
     setIsInitialSyncing(true)
 
     try {
-      const accessToken = await ensureDriveToken('')
+      const accessToken = await ensureDriveToken('none')
       const ids = loadDriveFileIds(session.googleId)
       let remoteRaw: string | null = null
       let dadosId = ids.dadosId
@@ -263,12 +272,17 @@ export function DriveProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       readyRef.current = true
       setIsInitialSyncing(false)
-      setStatus('error')
-      setMessage(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível sincronizar com o Google Drive. Toque em Reconectar.',
-      )
+      if (isDriveReconnectError(err)) {
+        setStatus('reconnect')
+        setMessage(DRIVE_RECONNECT_MESSAGE)
+      } else {
+        setStatus('error')
+        setMessage(
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível sincronizar com o Google Drive. Toque em Reconectar.',
+        )
+      }
     }
   }, [
     ensureDriveToken,
@@ -311,7 +325,7 @@ export function DriveProvider({ children }: { children: ReactNode }) {
       void (async () => {
         try {
           setStatus('syncing')
-          const accessToken = await ensureDriveToken('')
+          const accessToken = await ensureDriveToken('none')
           const now = new Date().toISOString()
           await uploadPayload(
             accessToken,
@@ -326,8 +340,13 @@ export function DriveProvider({ children }: { children: ReactNode }) {
           )
           setMessage('Sincronizado — dados locais estão mais atualizados, enviados ao Google Drive')
         } catch (err) {
-          setStatus('error')
-          setMessage(err instanceof Error ? err.message : 'Falha ao enviar backup.')
+          if (isDriveReconnectError(err)) {
+            setStatus('reconnect')
+            setMessage(DRIVE_RECONNECT_MESSAGE)
+          } else {
+            setStatus('error')
+            setMessage(err instanceof Error ? err.message : 'Falha ao enviar backup.')
+          }
         }
       })()
     }, DEBOUNCE_MS)
@@ -346,12 +365,12 @@ export function DriveProvider({ children }: { children: ReactNode }) {
     uploadPayload,
   ])
 
-  const syncNow = useCallback(async () => {
+  const syncNow = useCallback(async (interactive = false) => {
     if (isDevBypass || !session) return
     setStatus('syncing')
     setMessage('Sincronizando com o Google Drive…')
     try {
-      const accessToken = await ensureDriveToken('')
+      const accessToken = await ensureDriveToken(interactive ? '' : 'none')
       const ids = loadDriveFileIds(session.googleId)
       let remoteRaw: string | null = null
       let dadosId = ids.dadosId
@@ -437,8 +456,13 @@ export function DriveProvider({ children }: { children: ReactNode }) {
       setStatus('ok')
       setMessage(syncResult.message)
     } catch (err) {
-      setStatus('error')
-      setMessage(err instanceof Error ? err.message : 'Falha ao sincronizar.')
+      if (isDriveReconnectError(err)) {
+        setStatus('reconnect')
+        setMessage(DRIVE_RECONNECT_MESSAGE)
+      } else {
+        setStatus('error')
+        setMessage(err instanceof Error ? err.message : 'Falha ao sincronizar.')
+      }
     }
   }, [
     ensureDriveToken,
@@ -461,7 +485,15 @@ export function DriveProvider({ children }: { children: ReactNode }) {
   const reconnect = useCallback(async () => {
     if (isDevBypass) return
     setStatus('connecting')
-    await ensureDriveToken('consent')
+    try {
+      await ensureDriveToken('consent')
+    } catch (err) {
+      setStatus('reconnect')
+      setMessage(
+        err instanceof Error ? err.message : DRIVE_RECONNECT_MESSAGE,
+      )
+      return
+    }
     await runInitialSync()
   }, [ensureDriveToken, isDevBypass, runInitialSync])
 
