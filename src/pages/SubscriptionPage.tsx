@@ -87,7 +87,7 @@ export function SubscriptionPage() {
 
   if (!supabase) {
     return (
-      <main className="mx-auto max-w-3xl space-y-4 p-6">
+      <main className="page-shell page-shell--estreita min-h-dvh space-y-4 px-4 py-8 sm:px-6">
         <h1 className="text-2xl font-bold">Assinaturas</h1>
         <p className="rounded-xl bg-amber-50 p-4 text-amber-900">Configure o Supabase para habilitar planos e pagamentos.</p>
         <button type="button" onClick={() => navigate('/dashboard')} className="btn-primary rounded-xl px-4 py-2">Voltar ao aplicativo</button>
@@ -96,10 +96,12 @@ export function SubscriptionPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
-      <header>
+    <main className="page-shell page-shell--media min-h-dvh space-y-6 px-4 py-6 sm:px-8 sm:py-10">
+      <header className="page-header">
+        <div>
         <h1 className="text-2xl font-bold">Planos e assinatura</h1>
         <p className="mt-1 text-sm text-slate-500">Escolha um plano. Os pagamentos são processados com segurança pelo Mercado Pago.</p>
+      </div>
       </header>
       {subscription ? (
         <section className="card p-4">
@@ -126,7 +128,7 @@ export function SubscriptionPage() {
         </section>
       ) : null}
       {error ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p> : null}
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((plan) => (
           <article key={plan.id} className="card flex flex-col p-5">
             <h2 className="text-lg font-bold">{plan.name}</h2>

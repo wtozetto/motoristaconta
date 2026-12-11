@@ -356,8 +356,8 @@ export function DashboardPage() {
   const outrosGastosTotal = Math.max(0, current.totalGastos - fuelMetrics.totalValor)
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+    <div className="page-shell page-shell--larga space-y-6">
+      <header className="page-header">
         <div>
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-sm text-slate-500">
@@ -409,7 +409,7 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <section className="grid gap-4 lg:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <article className="card overflow-hidden">
           <h2 className="card-header px-4 py-2 font-semibold">Hoje</h2>
           <div className="p-4">
@@ -572,7 +572,7 @@ export function DashboardPage() {
       <PlatformFilterBar value={filter} onChange={setFilter} />
 
       {/* Cards de KPIs Principais */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <MetricCard
           label="Ganhos"
           value={current.totalGanhos}
@@ -618,7 +618,7 @@ export function DashboardPage() {
       </div>
 
       {/* Composição Detalhada dos Gastos */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
           Composição detalhada dos gastos no período
         </h2>
@@ -672,7 +672,7 @@ export function DashboardPage() {
       </section>
 
       {/* Tempo online */}
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white surface-card p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div>
           <h2 className="text-lg font-bold">Tempo online por plataforma</h2>
           <p className="text-xs text-slate-500">
@@ -702,7 +702,7 @@ export function DashboardPage() {
               <span className="text-slate-500">Total no período:</span>{' '}
               <strong>{Math.floor(totalOnlineMinutes / 60)} h {totalOnlineMinutes % 60} min</strong>
             </p>
-            <div className="overflow-x-auto">
+            <div className="table-scroll overflow-x-auto">
               <table className="w-full min-w-[32rem] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-700">
                   <tr>
@@ -744,7 +744,7 @@ export function DashboardPage() {
       </section>
 
       {/* SEÇÃO 1: COMBUSTÍVEL */}
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white surface-card p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div>
             <h2 className="text-lg font-bold">Combustível no período</h2>
@@ -758,7 +758,7 @@ export function DashboardPage() {
         </div>
 
         {/* Resumo de métricas por tipo */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-3">
           {(['etanol', 'gasolina', 'diesel'] as CombustivelTipo[]).map((tipo) => {
             const data = fuelMetrics.porTipo[tipo]
             return (
@@ -801,7 +801,7 @@ export function DashboardPage() {
       </section>
 
       {/* SEÇÃO 2: MANUTENÇÃO VEICULAR */}
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white surface-card p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
           <div>
             <h2 className="text-lg font-bold">Manutenção veicular no período</h2>
@@ -984,7 +984,7 @@ export function DashboardPage() {
           </Link>
         </div>
         {reminders.length === 0 ? (
-          <p className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+          <p className="rounded-2xl border border-slate-200 bg-white surface-card p-4 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
             Nenhum vencimento próximo.
           </p>
         ) : (
@@ -1051,7 +1051,7 @@ function QuickEdit({
 
   return (
     <form
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      className="space-y-4 rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900"
       onSubmit={async (e) => {
         e.preventDefault()
         // Preserva os demais abastecimentos do lançamento; apenas o primeiro
@@ -1087,7 +1087,7 @@ function QuickEdit({
       }}
     >
       <h2 className="font-semibold">Editar lançamento de {registro.data}</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         <label className="text-sm">
           Data
           <input
@@ -1117,7 +1117,7 @@ function QuickEdit({
         </label>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         <MoneyInput id="quick-uber" label="Uber" value={uber} onChange={setUber} />
         <MoneyInput id="quick-99" label="99" value={n99} onChange={setN99} />
         <MoneyInput id="quick-indrive" label="Indrive" value={indrive} onChange={setIndrive} />

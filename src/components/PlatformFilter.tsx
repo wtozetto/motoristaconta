@@ -25,7 +25,7 @@ export function PlatformFilterBar({ value, onChange }: PlatformFilterProps) {
           return (
             <label
               key={option.value}
-              className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium ${
+              className={`flex min-h-11 cursor-pointer items-center rounded-full border border-transparent px-4 py-2 text-sm font-semibold transition has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-amber-500 ${
                 selected
                   ? option.value === 'uber'
                     ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'

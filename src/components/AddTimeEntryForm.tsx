@@ -57,7 +57,7 @@ export function AddTimeEntryForm({
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+      className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900"
     >
       <h3 className="font-semibold">Registrar tempo online</h3>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

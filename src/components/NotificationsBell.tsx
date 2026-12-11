@@ -11,15 +11,16 @@ export function NotificationsBell() {
         aria-label={`Notificações${unreadCount ? `, ${unreadCount} não lidas` : ''}`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="relative rounded-lg px-2 py-2 text-sm"
+        aria-haspopup="true"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
       >
-        🔔{unreadCount > 0 ? <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1.5 text-[10px] text-white">{unreadCount}</span> : null}
+        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15z" /><path d="M10 21a2.2 2.2 0 0 0 4 0" /></svg>{unreadCount > 0 ? <span className="absolute -right-1 -top-1 rounded-full bg-rose-600 px-1.5 text-[10px] text-white">{unreadCount}</span> : null}
       </button>
       {open ? (
-        <section className="absolute right-0 z-30 mt-2 max-h-96 w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <section aria-label="Lista de notificações" className="notification-panel surface-card border p-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-semibold">Notificações</h2>
-            <button type="button" onClick={() => void markRead()} className="text-xs text-emerald-700">Marcar todas como lidas</button>
+            <button type="button" onClick={() => void markRead()} className="rounded-lg px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Marcar todas como lidas</button>
           </div>
           {error ? <p role="alert" className="mt-2 text-xs text-rose-600">{error}</p> : null}
           {notifications.map((item) => (

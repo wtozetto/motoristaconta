@@ -154,7 +154,7 @@ export function RegistroForm({ editing, onCancelEdit, onSubmit }: RegistroFormPr
         ) : null}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         <div className="flex flex-col gap-1">
           <label htmlFor="data" className="text-sm font-medium">
             Data
@@ -197,7 +197,7 @@ export function RegistroForm({ editing, onCancelEdit, onSubmit }: RegistroFormPr
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         <MoneyInput
           id="uber"
           label="Ganhos Uber"

@@ -29,17 +29,22 @@ export function Toast({ message, status }: ToastProps) {
     <div
       role={status === 'error' ? 'alert' : 'status'}
       aria-live={status === 'error' ? 'assertive' : 'polite'}
-      className={`fixed bottom-20 right-4 z-50 flex max-w-sm items-start gap-3 rounded-xl border p-4 text-sm shadow-lg sm:bottom-4 ${style}`}
+      className={`app-toast fixed z-50 flex items-start gap-3 border p-4 text-sm ${style}`}
     >
-      <span aria-hidden="true" className="text-base">
-        {status === 'error' ? '⚠️' : status === 'syncing' || status === 'connecting' ? '🔄' : '✓'}
+      <span
+        aria-hidden="true"
+        className={`flex h-6 w-6 flex-none items-center justify-center rounded-full text-sm font-bold ${
+          status === 'syncing' || status === 'connecting' ? 'animate-spin' : ''
+        }`}
+      >
+        {status === 'error' ? '!' : status === 'syncing' || status === 'connecting' ? '↻' : '✓'}
       </span>
       <p className="flex-1">{message}</p>
       <button
         type="button"
         aria-label="Fechar notificação"
         onClick={() => setDismissedKey(key)}
-        className="font-bold opacity-70 hover:opacity-100"
+        className="-m-2 flex h-11 w-11 flex-none items-center justify-center rounded-full text-lg font-bold opacity-70 hover:opacity-100"
       >
         ×
       </button>
