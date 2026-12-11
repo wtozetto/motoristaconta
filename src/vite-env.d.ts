@@ -43,7 +43,10 @@ interface GoogleTokenResponse {
 }
 
 interface GoogleTokenClient {
-  requestAccessToken: (override?: { prompt?: '' | 'consent' }) => void
+  requestAccessToken: (override?: {
+    prompt?: '' | 'consent' | 'none'
+    hint?: string
+  }) => void
 }
 
 interface GoogleOauth2 {

@@ -10,7 +10,7 @@ import {
 } from 'react'
 import type { GoogleSession } from '../types'
 import { supabase } from '../services/supabase'
-import { GOOGLE_SCOPES, loadGisScript } from './gis'
+import { GOOGLE_SCOPES, driveReconnectError, loadGisScript } from './gis'
 import {
   clearSession,
   isAuthenticated,
@@ -26,12 +26,58 @@ interface TokenState {
   expiresAt: number
 }
 
+export type DriveTokenPrompt = '' | 'consent' | 'none'
+
+const DRIVE_TOKEN_STORAGE_PREFIX = 'motoristaconta.driveToken.'
+
+function driveTokenStorageKey(googleId: string): string {
+  return `${DRIVE_TOKEN_STORAGE_PREFIX}${googleId}`
+}
+
+function loadStoredDriveToken(googleId: string | undefined): TokenState | null {
+  if (!googleId || googleId === 'dev-bypass') return null
+  try {
+    const raw = sessionStorage.getItem(driveTokenStorageKey(googleId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<TokenState>
+    if (
+      typeof parsed.accessToken !== 'string'
+      || typeof parsed.expiresAt !== 'number'
+      || parsed.expiresAt <= Date.now() + 30_000
+    ) {
+      sessionStorage.removeItem(driveTokenStorageKey(googleId))
+      return null
+    }
+    return { accessToken: parsed.accessToken, expiresAt: parsed.expiresAt }
+  } catch {
+    return null
+  }
+}
+
+function saveStoredDriveToken(googleId: string | undefined, token: TokenState): void {
+  if (!googleId || googleId === 'dev-bypass') return
+  try {
+    sessionStorage.setItem(driveTokenStorageKey(googleId), JSON.stringify(token))
+  } catch {
+    // O token continua válido em memória nesta página.
+  }
+}
+
+function clearStoredDriveToken(googleId: string | undefined): void {
+  if (!googleId) return
+  try {
+    sessionStorage.removeItem(driveTokenStorageKey(googleId))
+  } catch {
+    // Sem armazenamento disponível, não há o que limpar.
+  }
+}
+
 interface AuthContextValue {
   session: GoogleSession | null
   ready: boolean
   accessToken: string | null
   loginWithCredential: (credential: string) => Promise<void>
-  ensureDriveToken: (prompt?: '' | 'consent') => Promise<string>
+  ensureDriveToken: (prompt?: DriveTokenPrompt) => Promise<string>
   loginDevBypass: () => void
   logout: () => void
 }
@@ -122,17 +168,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const applyToken = useCallback((response: GoogleTokenResponse): string => {
-    if (response.error || !response.access_token) {
-      throw new Error(response.error_description || 'Permissão do Google negada.')
-    }
-    const expiresIn = Number(response.expires_in ?? 3600) * 1000
-    setToken({
-      accessToken: response.access_token,
-      expiresAt: Date.now() + expiresIn,
-    })
-    return response.access_token
-  }, [])
+  useEffect(() => {
+    setToken(loadStoredDriveToken(session?.googleId))
+  }, [session?.googleId])
+
+  const applyToken = useCallback(
+    (response: GoogleTokenResponse): string => {
+      if (response.error || !response.access_token) {
+        console.error('Falha ao obter token do Google Drive:', response.error)
+        if (
+          response.error === 'interaction_required'
+          || response.error === 'login_required'
+          || response.error === 'consent_required'
+          || response.error === 'access_denied'
+        ) {
+          throw driveReconnectError()
+        }
+        throw new Error('Não foi possível conectar ao Google Drive. Tente novamente.')
+      }
+      const expiresIn = Number(response.expires_in ?? 3600) * 1000
+      const nextToken = {
+        accessToken: response.access_token,
+        expiresAt: Date.now() + expiresIn,
+      }
+      setToken(nextToken)
+      saveStoredDriveToken(session?.googleId, nextToken)
+      return response.access_token
+    },
+    [session?.googleId],
+  )
 
   const ensureTokenClient = useCallback(async () => {
     const id = clientId()
@@ -150,8 +214,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           pendingRef.current = null
         },
         error_callback: (error) => {
+          console.error('Falha no popup do Google Drive:', error.type)
           pendingRef.current?.reject(
-            new Error(error.message || error.type || 'Falha no login Google.'),
+            error.type === 'popup_closed'
+              ? driveReconnectError(
+                  'Janela do Google fechada antes de concluir a conexão com o Drive.',
+                )
+              : driveReconnectError(),
           )
           pendingRef.current = null
         },
@@ -161,25 +230,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const requestToken = useCallback(
-    async (prompt: '' | 'consent') => {
+    async (prompt: DriveTokenPrompt) => {
       const client = await ensureTokenClient()
       const response = await new Promise<GoogleTokenResponse>((resolve, reject) => {
         pendingRef.current = { resolve, reject }
-        client.requestAccessToken({ prompt })
+        client.requestAccessToken({
+          prompt,
+          hint: session?.email || undefined,
+        })
       })
       return applyToken(response)
     },
-    [applyToken, ensureTokenClient],
+    [applyToken, ensureTokenClient, session?.email],
   )
 
   const ensureDriveToken = useCallback(
-    async (prompt: '' | 'consent' = '') => {
+    async (prompt: DriveTokenPrompt = 'none') => {
       if (token && token.expiresAt > Date.now() + 30_000) {
         return token.accessToken
       }
+      const stored = loadStoredDriveToken(session?.googleId)
+      if (stored) {
+        setToken(stored)
+        return stored.accessToken
+      }
       return requestToken(prompt)
     },
-    [requestToken, token],
+    [requestToken, session?.googleId, token],
   )
 
   const loginWithCredential = useCallback(async (credential: string) => {
@@ -235,10 +312,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (supabase) void supabase.auth.signOut().then(({ error }) => {
       if (error) console.error('Falha ao encerrar sessão Supabase:', error)
     })
+    clearStoredDriveToken(session?.googleId)
     clearSession()
     setToken(null)
     setSession(null)
-  }, [token])
+  }, [session?.googleId, token])
 
   const value = useMemo(
     () => ({

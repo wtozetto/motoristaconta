@@ -11,6 +11,8 @@ export function DriveBadge() {
     ? { icon: '🔄', label: 'Sincronizando', color: 'text-dourado glow-dourado' }
     : status === 'error'
       ? { icon: '⚠️', label: 'Falha na sincronização', color: 'text-rose-600 dark:text-rose-400' }
+      : status === 'reconnect'
+        ? { icon: '☁️', label: 'Drive desconectado', color: 'text-amber-600 dark:text-amber-400' }
       : isMerged
         ? { icon: '🔄', label: 'Dados mesclados', color: 'text-dourado' }
         : isLocalUpdate
