@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Ipva2027Reminder } from '../components/Ipva2027Reminder'
 import { MoneyInput } from '../components/MoneyInput'
 import { useData } from '../data/DataContext'
 import { formatBRL, formatDateISO } from '../lib/format'
@@ -174,6 +175,13 @@ export function LembretesPage() {
           Exportar lembretes em PDF
         </button>
       </header>
+
+      <Ipva2027Reminder
+        contasFixas={contasFixas}
+        onAdd={async (input) => {
+          await saveContaFixa(input)
+        }}
+      />
 
       <form
         onSubmit={handleSubmit}
