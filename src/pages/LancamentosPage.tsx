@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PlatformFilterBar } from '../components/PlatformFilter'
 import { RegistroForm } from '../components/RegistroForm'
 import { RegistroTable } from '../components/RegistroTable'
+import { EtanolGasolinaCalculator } from '../components/EtanolGasolinaCalculator'
 import type { PlatformFilter, Registro } from '../types'
 
 export function LancamentosPage() {
@@ -34,6 +35,7 @@ export function LancamentosPage() {
           setEditing(null)
         }}
       />
+      <EtanolGasolinaCalculator />
       <RegistroTable
         registros={sorted}
         filter={filter}
