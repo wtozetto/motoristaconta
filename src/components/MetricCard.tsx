@@ -2,7 +2,7 @@ import { formatBRL, formatKm, formatPercent } from '../lib/format'
 
 interface MetricCardProps {
   label: string
-  value: number
+  value: number | null
   kind: 'money' | 'km' | 'percent'
   tone?: 'profit' | 'expense' | 'negative' | 'neutral'
   trend?: number | null
@@ -11,7 +11,13 @@ interface MetricCardProps {
 
 export function MetricCard({ label, value, kind, tone = 'neutral', trend, hint }: MetricCardProps) {
   const formatted =
-    kind === 'money' ? formatBRL(value) : kind === 'km' ? formatKm(value) : formatPercent(value)
+    value === null
+      ? '—'
+      : kind === 'money'
+        ? formatBRL(value)
+        : kind === 'km'
+          ? formatKm(value)
+          : formatPercent(value)
   const toneClass =
     tone === 'profit'
       ? 'text-dourado'
