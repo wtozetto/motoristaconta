@@ -4,6 +4,8 @@ import {
   aggregateRegistros,
   calculateGoalProjection,
   deriveRegistro,
+  lucroLiquidoPorHora,
+  lucroPorHoraPorPlataforma,
   trendDelta,
 } from './calculations'
 import { calculateCombustivelMetrics } from './fuel'
@@ -313,5 +315,44 @@ describe('tendência', () => {
       expect(calculateGoalProjection(1200, 1200, 10, 20).daysToGoal).toBe(0)
       expect(calculateGoalProjection(0, 1200, 0, 20).daysToGoal).toBeNull()
     })
+  })
+})
+
+describe('lucro líquido por hora', () => {
+  it('divide o lucro líquido pelas horas trabalhadas', () => {
+    // R$ 250 de lucro em 8h (480 min) = R$ 31,25/h
+    expect(lucroLiquidoPorHora(250, 480)).toBe(31.25)
+    // prejuízo também aparece, sem esconder o sinal
+    expect(lucroLiquidoPorHora(-60, 120)).toBe(-30)
+  })
+
+  it('retorna null sem tempo online registrado', () => {
+    expect(lucroLiquidoPorHora(250, 0)).toBeNull()
+    expect(lucroLiquidoPorHora(250, -30)).toBeNull()
+  })
+
+  it('separa por app rateando os gastos pela participação nos ganhos', () => {
+    // Ganhos: Uber 300, 99 100 (total 400); gastos 100 rateados 75/25.
+    const rows = lucroPorHoraPorPlataforma(
+      { uber: 300, noventaenove: 100, indrive: 0 },
+      100,
+      { Uber: 360, '99': 120, iFood: 60 },
+    )
+    // iFood não tem ganhos lançados no MotoristaConta e fica de fora.
+    expect(rows.map((r) => r.platform)).toEqual(['Uber', '99'])
+    expect(rows[0].lucroLiquido).toBe(225)
+    expect(rows[0].lucroPorHora).toBe(37.5)
+    expect(rows[1].lucroLiquido).toBe(75)
+    expect(rows[1].lucroPorHora).toBe(37.5)
+  })
+
+  it('sem ganhos no período não inventa rateio', () => {
+    const rows = lucroPorHoraPorPlataforma(
+      { uber: 0, noventaenove: 0, indrive: 0 },
+      100,
+      { Uber: 480 },
+    )
+    expect(rows[0].lucroLiquido).toBeNull()
+    expect(rows[0].lucroPorHora).toBeNull()
   })
 })

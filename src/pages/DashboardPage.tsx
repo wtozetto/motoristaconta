@@ -11,7 +11,13 @@ import { RegistroTable } from '../components/RegistroTable'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { MoneyInput } from '../components/MoneyInput'
 import { DriveBadge } from '../components/DriveBadge'
-import { aggregateRegistros, calculateGoalProjection, trendDelta } from '../lib/calculations'
+import {
+  aggregateRegistros,
+  calculateGoalProjection,
+  lucroLiquidoPorHora,
+  lucroPorHoraPorPlataforma,
+  trendDelta,
+} from '../lib/calculations'
 import {
   filterByRange,
   getPeriodRange,
@@ -293,6 +299,23 @@ export function DashboardPage() {
     ? previous.totalGanhos - prevGastosExibidos
     : previous.lucroLiquido
 
+  // Lucro líquido por hora: usa o tempo online já registrado por plataforma.
+  // Com filtro de app, considera só os minutos daquele app.
+  const minutosConsiderados =
+    filter === 'todas'
+      ? totalOnlineMinutes
+      : (platformTotals.find(
+          (total) =>
+            total.platform.trim().toLowerCase() ===
+            { uber: 'uber', noventaenove: '99', indrive: 'indrive' }[filter],
+        )?.total_minutes ?? 0)
+  const lucroPorHora = lucroLiquidoPorHora(lucroExibido, minutosConsiderados)
+  const lucroPorHoraApps = lucroPorHoraPorPlataforma(
+    current.ganhosPorPlataforma,
+    gastosExibidos,
+    Object.fromEntries(platformTotals.map((total) => [total.platform, total.total_minutes])),
+  )
+
   function exportReport(reportRange: DateRange, title: string) {
     const rows = filterByRange(registros, reportRange)
     const metrics = aggregateRegistros(rows, filter)
@@ -572,7 +595,7 @@ export function DashboardPage() {
       <PlatformFilterBar value={filter} onChange={setFilter} />
 
       {/* Cards de KPIs Principais */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-7">
         <MetricCard
           label="Ganhos"
           value={current.totalGanhos}
@@ -593,6 +616,13 @@ export function DashboardPage() {
           kind="money"
           tone={lucroExibido >= 0 ? 'profit' : 'negative'}
           trend={trendDelta(lucroExibido, prevLucroExibido)}
+        />
+        <MetricCard
+          label="Lucro/hora"
+          value={lucroPorHora}
+          kind="money"
+          tone={lucroPorHora !== null && lucroPorHora < 0 ? 'negative' : 'profit'}
+          hint="Lucro líquido do período dividido pelas horas online registradas abaixo. Sem tempo registrado, mostra —."
         />
         <MetricCard
           label="Km"
@@ -701,26 +731,47 @@ export function DashboardPage() {
             <p className="text-sm">
               <span className="text-slate-500">Total no período:</span>{' '}
               <strong>{Math.floor(totalOnlineMinutes / 60)} h {totalOnlineMinutes % 60} min</strong>
+              {lucroPorHora !== null ? (
+                <>
+                  {' '}· <span className="text-slate-500">Lucro líquido por hora:</span>{' '}
+                  <strong>{formatBRL(lucroPorHora)}/h</strong>
+                </>
+              ) : null}
+            </p>
+            <p className="text-xs text-slate-500">
+              Por app, os gastos do período são rateados pela participação de cada app nos
+              ganhos. Plataformas sem ganhos lançados (ex.: iFood) mostram —.
             </p>
             <div className="table-scroll overflow-x-auto">
-              <table className="w-full min-w-[32rem] text-left text-sm">
+              <table className="w-full min-w-[42rem] text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-700">
                   <tr>
                     <th scope="col" className="py-2 pr-3">Plataforma</th>
                     <th scope="col" className="py-2 pr-3">Total online</th>
                     <th scope="col" className="py-2 pr-3">Registros</th>
+                    <th scope="col" className="py-2 pr-3">Lucro líquido</th>
+                    <th scope="col" className="py-2 pr-3">Lucro/hora</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {platformTotals.map((total) => (
+                  {platformTotals.map((total) => {
+                    const app = lucroPorHoraApps.find((row) => row.platform === total.platform)
+                    return (
                     <tr key={total.platform} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
                       <th scope="row" className="py-2 pr-3 font-medium">{total.platform}</th>
                       <td className="py-2 pr-3">
                         {Math.floor(total.total_minutes / 60)} h {total.total_minutes % 60} min
                       </td>
                       <td className="py-2 pr-3">{total.entries_count}</td>
+                      <td className="py-2 pr-3 tabular-nums">
+                        {app?.lucroLiquido != null ? formatBRL(app.lucroLiquido) : '—'}
+                      </td>
+                      <td className="py-2 pr-3 font-semibold tabular-nums">
+                        {app?.lucroPorHora != null ? `${formatBRL(app.lucroPorHora)}/h` : '—'}
+                      </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
@@ -739,7 +790,7 @@ export function DashboardPage() {
             </details>
           </>
         ) : (
-          <p className="text-sm text-slate-500">Nenhum tempo online registrado neste período.</p>
+          <p className="text-sm text-slate-500">Nenhum tempo online registrado neste período. Registre as horas trabalhadas para ver o lucro líquido por hora.</p>
         )}
       </section>
 

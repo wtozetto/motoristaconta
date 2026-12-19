@@ -126,3 +126,63 @@ export function calculateGoalProjection(
 }
 
 export const PLATFORM_KEYS: PlatformKey[] = ['uber', 'noventaenove', 'indrive']
+
+/**
+ * Lucro líquido por hora trabalhada.
+ * Retorna null quando não há tempo online registrado no período,
+ * para a tela mostrar "—" em vez de um zero enganoso.
+ */
+export function lucroLiquidoPorHora(
+  lucroLiquido: number,
+  minutosOnline: number,
+): number | null {
+  if (!Number.isFinite(minutosOnline) || minutosOnline <= 0) return null
+  return lucroLiquido / (minutosOnline / 60)
+}
+
+export interface LucroPorHoraPlataforma {
+  platform: string
+  minutosOnline: number
+  ganhos: number
+  /** null quando não há ganhos no período para ratear os gastos. */
+  lucroLiquido: number | null
+  lucroPorHora: number | null
+}
+
+const PLATFORM_KEY_BY_LABEL: Record<string, PlatformKey> = {
+  uber: 'uber',
+  '99': 'noventaenove',
+  noventaenove: 'noventaenove',
+  indrive: 'indrive',
+}
+
+/**
+ * Lucro/hora separado por app. Os gastos do período (combustível, outros
+ * e, se a tela pedir, manutenção) são compartilhados entre os apps, então
+ * são rateados pela participação de cada app nos ganhos do período.
+ * Plataformas sem ganhos lançados (ex.: iFood) ficam de fora.
+ */
+export function lucroPorHoraPorPlataforma(
+  ganhosPorPlataforma: Ganhos,
+  totalGastos: number,
+  minutosPorPlataforma: Record<string, number>,
+): LucroPorHoraPlataforma[] {
+  const totalGanhos = totalGanhosPlataformas(ganhosPorPlataforma)
+  const rows: LucroPorHoraPlataforma[] = []
+  for (const [platform, minutosOnline] of Object.entries(minutosPorPlataforma)) {
+    const key = PLATFORM_KEY_BY_LABEL[platform.trim().toLowerCase()]
+    if (!key) continue
+    const ganhos = ganhosPorPlataforma[key]
+    const lucroLiquido =
+      totalGanhos > 0 ? ganhos - totalGastos * (ganhos / totalGanhos) : null
+    rows.push({
+      platform,
+      minutosOnline,
+      ganhos,
+      lucroLiquido,
+      lucroPorHora:
+        lucroLiquido === null ? null : lucroLiquidoPorHora(lucroLiquido, minutosOnline),
+    })
+  }
+  return rows
+}
