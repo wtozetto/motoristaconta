@@ -93,6 +93,7 @@ const GRUPOS: { titulo: string; itens: NavItem[] }[] = [
       { to: '/manutencao', label: 'Manutenção', icon: 'manutencao' },
       { to: '/categorias', label: 'Categorias', icon: 'categorias' },
       { to: '/lembretes', label: 'Lembretes', icon: 'lembretes' },
+      { to: '/ferramentas', label: 'Ferramentas', icon: 'categorias' },
     ],
   },
   {

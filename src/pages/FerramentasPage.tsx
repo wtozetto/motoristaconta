@@ -1,0 +1,198 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
+import { useData } from '../data/DataContext'
+import { useTheme } from '../theme/ThemeContext'
+import { supabase } from '../services/supabase'
+import type { TimeEntry } from '../types'
+import { formatBRL, formatNumber2, formatPercent, todayISO } from '../lib/format'
+import {
+  IPVA_ESTADOS, consumoReal, ipvaDoEstado, mapaMelhoresDias, melhorCombustivel,
+  metaDoDia, resumoImposto, simularCenario, type Cenario,
+} from '../lib/ferramentas'
+
+const card = 'rounded-2xl border border-amber-200 bg-white p-4 shadow-sm dark:border-amber-900/40 dark:bg-slate-900'
+const input = 'mt-1 h-10 w-full rounded-lg border px-3 dark:border-slate-700 dark:bg-slate-950'
+const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+
+function Num({ label, value, onChange, step = '1' }: { label: string; value: number; onChange: (n: number) => void; step?: string }) {
+  return (
+    <label className="text-sm">{label}
+      <input type="number" min="0" step={step} value={value} className={input}
+        onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />
+    </label>
+  )
+}
+
+export function FerramentasPage() {
+  const { registros } = useData()
+  const { session } = useAuth()
+  const { settings, updateSettings } = useTheme()
+  const hoje = todayISO()
+  const [uf, setUf] = useState(() => localStorage.getItem('mc-uf') ?? 'SP')
+  const [viagensPi, setViagensPi] = useState(0)
+  const [ano, setAno] = useState(2027)
+  const [diasMes, setDiasMes] = useState(26)
+  const [precoEtanol, setPrecoEtanol] = useState(4.23)
+  const [precoGasolina, setPrecoGasolina] = useState(6.37)
+  const [entries, setEntries] = useState<TimeEntry[]>([])
+  const [cenarios, setCenarios] = useState<Cenario[]>([
+    { nome: 'Próprio combustão', custoFixoSemanal: 350, kmSemana: 1200, horasSemana: 50, consumoPorKm: 0.09, precoEnergia: 6.37, manutencaoPorKm: 0.15, ganhoBrutoSemanal: 3000 },
+    { nome: 'Alugado elétrico', custoFixoSemanal: 1300, kmSemana: 1200, horasSemana: 50, consumoPorKm: 0.15, precoEnergia: 1.0, manutencaoPorKm: 0.02, ganhoBrutoSemanal: 3000 },
+  ])
+
+  useEffect(() => { localStorage.setItem('mc-uf', uf) }, [uf])
+  useEffect(() => {
+    if (!supabase || !session?.supabaseUserId) return
+    let active = true
+    void supabase.from('time_entries')
+      .select('id, user_id, platform, minutes_online, date, notes, created_at')
+      .eq('user_id', session.supabaseUserId).order('date', { ascending: false }).limit(500)
+      .then(({ data }) => { if (active) setEntries((data ?? []) as TimeEntry[]) })
+    return () => { active = false }
+  }, [session?.supabaseUserId])
+
+  const ipva = ipvaDoEstado(uf)
+  const imposto = useMemo(() => resumoImposto(registros, ano), [registros, ano])
+  const meta = useMemo(
+    () => metaDoDia(registros, hoje, settings.gastosFixosMensais, diasMes, settings.reservaPercent),
+    [registros, hoje, settings.gastosFixosMensais, diasMes, settings.reservaPercent],
+  )
+  const consumo = useMemo(() => consumoReal(registros), [registros])
+  const mapa = useMemo(() => mapaMelhoresDias(registros, entries), [registros, entries])
+  const melhor = melhorCombustivel(precoEtanol, precoGasolina, consumo.limiteEtanol)
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5">
+      <header>
+        <h1 className="text-2xl font-bold">Ferramentas do motorista</h1>
+        <p className="text-sm text-slate-500">IPVA, imposto, meta do dia, simulador, consumo real e melhores dias — usando seus lançamentos.</p>
+      </header>
+
+      <section className={card}>
+        <h2 className="font-bold">1. IPVA 2027 — seu estado isenta?</h2>
+        <p className="mt-1 text-sm text-slate-500">Não existe isenção nacional: IPVA é estadual. Situação verificada em dez/2026 — confirme na Sefaz do seu estado antes de deixar de pagar.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm">Estado do veículo
+            <select value={uf} onChange={(e) => setUf(e.target.value)} className={input}>
+              {IPVA_ESTADOS.map((e) => <option key={e.uf} value={e.uf}>{e.uf}{e.nome !== e.uf ? ` — ${e.nome}` : ''}</option>)}
+            </select>
+          </label>
+          {uf === 'PI' && <Num label="Viagens iniciadas no PI nos últimos 10 meses" value={viagensPi} onChange={setViagensPi} />}
+        </div>
+        <p className="mt-3 text-sm"><strong>{ipva.uf}:</strong> {ipva.regra}</p>
+        {uf === 'PI' && <p className="mt-1 text-sm">{viagensPi >= 2200 ? '✅ Você atinge o mínimo de 2.200 viagens.' : `Faltam ${2200 - viagensPi} viagens para o mínimo de 2.200.`}</p>}
+      </section>
+
+      <section className={card}>
+        <h2 className="font-bold">2. Imposto 2027 — MEI × nanoempreendedor × autônomo</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <label className="text-sm">Ano
+            <select value={ano} onChange={(e) => setAno(Number(e.target.value))} className={input}>
+              <option value={2026}>2026</option><option value={2027}>2027</option><option value={2028}>2028</option>
+            </select>
+          </label>
+          <p className="text-sm">Faturamento lançado<br /><strong>{formatBRL(imposto.faturamento)}</strong></p>
+          <p className="text-sm">Teto MEI {ano}<br /><strong>{formatBRL(imposto.tetoMei)}</strong> ({formatPercent(imposto.percentualTeto)} usado)</p>
+        </div>
+        <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div className={`h-full ${imposto.alerta === 'ok' ? 'bg-emerald-500' : 'bg-amber-500'}`} style={{ width: `${Math.min(100, imposto.percentualTeto * 100)}%` }} />
+        </div>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+          <li>Restam {formatBRL(imposto.restanteTeto)} até o teto; projeção do ano: {formatBRL(imposto.projecaoAnual)}{imposto.alerta === 'estouro' ? ' — ⚠️ acima do teto, fale com um contador.' : '.'}</li>
+          <li>Nanoempreendedor (sem CNPJ, fora de IBS/CBS): só 25% do bruto conta — {formatBRL(imposto.receitaNano)} de {formatBRL(imposto.tetoNanoMotorista)}: {imposto.cabeNano ? 'você cabe hoje.' : 'acima do limite.'} Quem é MEI não é nanoempreendedor.</li>
+          <li>MEI: DAS vence dia 20 todo mês; declaração anual (DASN-SIMEI) até 31/05.</li>
+          <li>Autônomo: reserva de IR sugerida de {formatBRL(imposto.reservaIrMensalSugerida)}/mês (estimativa simplificada).</li>
+        </ul>
+        <p className="mt-2 text-xs text-slate-500">Estimativas para planejamento — não substituem um contador. Teto 2027 (LC 238/2026) depende de confirmação no orçamento federal.</p>
+      </section>
+
+      <section className={card}>
+        <h2 className="font-bold">3. Meta do dia — ponto de equilíbrio</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <Num label="Custos fixos do mês (R$)" value={settings.gastosFixosMensais} onChange={(n) => updateSettings({ gastosFixosMensais: n })} />
+          <Num label="Dias trabalhados no mês" value={diasMes} onChange={setDiasMes} />
+          <Num label="Reserva de cada ganho (%)" value={settings.reservaPercent} onChange={(n) => updateSettings({ reservaPercent: Math.min(100, n) })} />
+        </div>
+        <p className="mt-3 text-sm">
+          Custo fixo/dia {formatBRL(meta.custoFixoDia)} · gastos variáveis ≈ {formatPercent(meta.percentualVariavel)} do ganho (seus últimos lançamentos).<br />
+          <strong>Precisa faturar {formatBRL(meta.pontoEquilibrio)} hoje para empatar.</strong>{' '}
+          Já lançou {formatBRL(meta.ganhoHoje)} — {meta.faltaHoje > 0 ? `faltam ${formatBRL(meta.faltaHoje)}.` : 'meta batida! 🎉'}
+        </p>
+        <p className="mt-2 text-sm">Reserva de hoje ({settings.reservaPercent}%): {meta.reservas.map((r) => `${r.nome} ${formatBRL(r.valor)}`).join(' · ')}</p>
+      </section>
+
+      <section className={card}>
+        <h2 className="font-bold">4. Simulador — alugar × próprio, elétrico × combustão</h2>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          {cenarios.map((c, i) => {
+            const r = simularCenario(c)
+            const set = (patch: Partial<Cenario>) => setCenarios(cenarios.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+            return (
+              <div key={i} className="space-y-2 rounded-xl border p-3 dark:border-slate-700">
+                <input value={c.nome} onChange={(e) => set({ nome: e.target.value })} className={input} aria-label="Nome do cenário" />
+                <div className="grid grid-cols-2 gap-2">
+                  <Num label="Fixo/semana (aluguel, parcela, seguro)" value={c.custoFixoSemanal} onChange={(n) => set({ custoFixoSemanal: n })} />
+                  <Num label="Ganho bruto/semana" value={c.ganhoBrutoSemanal} onChange={(n) => set({ ganhoBrutoSemanal: n })} />
+                  <Num label="Km/semana" value={c.kmSemana} onChange={(n) => set({ kmSemana: n })} />
+                  <Num label="Horas/semana" value={c.horasSemana} onChange={(n) => set({ horasSemana: n })} />
+                  <Num label="Consumo (L ou kWh por km)" value={c.consumoPorKm} step="0.01" onChange={(n) => set({ consumoPorKm: n })} />
+                  <Num label="Preço do litro/kWh (R$)" value={c.precoEnergia} step="0.01" onChange={(n) => set({ precoEnergia: n })} />
+                  <Num label="Manutenção por km (R$)" value={c.manutencaoPorKm} step="0.01" onChange={(n) => set({ manutencaoPorKm: n })} />
+                </div>
+                <p className="text-sm">Custo/semana {formatBRL(r.custoSemanal)} · <strong>Lucro {formatBRL(r.lucroSemanal)}/semana</strong>
+                  {r.lucroPorHora !== null && <> · {formatBRL(r.lucroPorHora)}/h</>}
+                  {r.lucroPorKm !== null && <> · {formatBRL(r.lucroPorKm)}/km</>}</p>
+              </div>
+            )
+          })}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">GNV/híbrido: use consumo em m³/km ou L/km e o preço correspondente. Elétrico: kWh/km e preço da recarga (casa × rua muda tudo).</p>
+      </section>
+
+      <section className={card}>
+        <h2 className="font-bold">5. Consumo real + etanol ou gasolina do seu carro</h2>
+        <p className="mt-2 text-sm">
+          Seu carro: etanol {consumo.kmPorLitroEtanol ? `${formatNumber2(consumo.kmPorLitroEtanol)} km/L` : 'sem dados'} ·
+          gasolina {consumo.kmPorLitroGasolina ? `${formatNumber2(consumo.kmPorLitroGasolina)} km/L` : 'sem dados'} ·
+          limite personalizado {formatPercent(consumo.limiteEtanol)} (regra genérica: 70%).
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Num label="Preço do etanol (R$/L)" value={precoEtanol} step="0.01" onChange={setPrecoEtanol} />
+          <Num label="Preço da gasolina (R$/L)" value={precoGasolina} step="0.01" onChange={setPrecoGasolina} />
+        </div>
+        <p className="mt-3 text-sm"><strong>Hoje compensa: {melhor === 'etanol' ? 'etanol ⛽' : 'gasolina ⛽'}</strong> (preços iniciais ANP-SP dez/2026, edite com o preço do seu posto).</p>
+        {consumo.abastecimentos.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm text-slate-600 dark:text-slate-300">
+            {consumo.abastecimentos.map((a, i) => (
+              <li key={i}>{a.data} · {a.tipo} · {formatBRL(a.valor)}{a.litros ? ` · ${formatNumber2(a.litros)} L` : ''} · odômetro {a.odometro.toLocaleString('pt-BR')} km</li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-2 text-xs text-slate-500">Lance litros e tipo em Lançamentos para o km/L ficar preciso. Em 2027, imposto novo pode encarecer o litro — acompanhe o preço no posto.</p>
+      </section>
+
+      <section className={card}>
+        <h2 className="font-bold">6. Mapa de melhores dias (lucro/hora)</h2>
+        {mapa.length === 0 ? (
+          <p className="mt-2 text-sm text-slate-500">Registre o tempo online no Dashboard e lance os ganhos do dia para ver em quais dias e apps seu lucro por hora é maior.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-slate-500"><th className="py-1 pr-3">Dia</th><th className="py-1 pr-3">App</th><th className="py-1 pr-3">Horas</th><th className="py-1">Lucro/hora</th></tr></thead>
+              <tbody>
+                {mapa.map((c, i) => (
+                  <tr key={i} className="border-t dark:border-slate-800">
+                    <td className="py-1 pr-3">{DIAS[c.diaSemana]}</td><td className="py-1 pr-3">{c.platform}</td>
+                    <td className="py-1 pr-3">{formatNumber2(c.minutos / 60)}h</td>
+                    <td className="py-1 font-semibold">{c.lucroPorHora !== null ? formatBRL(c.lucroPorHora) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-2 text-xs text-slate-500">O tempo online é registrado por dia (sem hora de início), então o mapa é por dia da semana × app, com gastos do dia rateados pelos ganhos.</p>
+      </section>
+    </div>
+  )
+}
