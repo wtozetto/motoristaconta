@@ -184,5 +184,5 @@ export function lucroPorHoraPorPlataforma(
         lucroLiquido === null ? null : lucroLiquidoPorHora(lucroLiquido, minutosOnline),
     })
   }
-  return rows
+  return rows.sort((a, b) => b.ganhos - a.ganhos)
 }

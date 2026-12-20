@@ -27,6 +27,9 @@ const LembretesPage = lazy(() =>
 const ManutencaoPage = lazy(() =>
   import('./pages/ManutencaoPage').then(({ ManutencaoPage }) => ({ default: ManutencaoPage })),
 )
+const FerramentasPage = lazy(() =>
+  import('./pages/FerramentasPage').then(({ FerramentasPage }) => ({ default: FerramentasPage })),
+)
 const CategoriasPage = lazy(() =>
   import('./pages/CategoriasPage').then(({ CategoriasPage }) => ({ default: CategoriasPage })),
 )
@@ -105,6 +108,7 @@ export default function App() {
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/manutencao" element={<ManutencaoPage />} />
                 <Route path="/categorias" element={<CategoriasPage />} />
+                <Route path="/ferramentas" element={<FerramentasPage />} />
                 <Route path="/atalhos" element={<AtalhosPage />} />
                 <Route path="/lembretes" element={<LembretesPage />} />
                 <Route path="/configuracoes" element={<ConfigPage />} />
