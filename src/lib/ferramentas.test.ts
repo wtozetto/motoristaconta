@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Registro, TimeEntry } from '../types'
-import { consumoReal, ipvaDoEstado, mapaMelhoresDias, melhorCombustivel, metaDoDia, resumoImposto, simularCenario } from './ferramentas'
+import { consumoReal, ipvaDoEstado, mapaMelhoresDias, melhorCombustivel, metaDoDia, resumoImposto, simularCenario, compararPasse } from './ferramentas'
 
 const reg = (p: Partial<Registro>): Registro => ({
   id: '1', data: '2027-01-05', kmInicial: 0, kmFinal: 100,
@@ -47,5 +47,39 @@ describe('ferramentas', () => {
     const mapa = mapaMelhoresDias([reg({})], entries)
     expect(mapa).toHaveLength(1)
     expect(mapa[0].lucroPorHora).toBeCloseTo((300 - 100 * 0.75) / 10)
+  })
+  it('comparador de passes: equilíbrio em corridas e horas (conferência manual)', () => {
+    // Pacote R$ 100, taxa atual 25%, ganho médio R$ 20/corrida e R$ 40/hora:
+    // economia/corrida = 20 x 25% = R$ 5 -> equilíbrio em 100/5 = 20 corridas
+    // economia/hora = 40 x 25% = R$ 10 -> equilíbrio em 100/10 = 10 horas
+    // Bruto necessário no período = 100 / 25% = R$ 400
+    const r = compararPasse({ nome: 'Passe Uber', preco: 100, duracaoDias: 7, ganhosPeriodo: 600, taxaAtualPercent: 25, ganhoMedioCorrida: 20, ganhoPorHora: 40 })
+    expect(r.economiaPorCorrida).toBe(5)
+    expect(r.corridasEquilibrio).toBe(20)
+    expect(r.economiaPorHora).toBe(10)
+    expect(r.horasEquilibrio).toBe(10)
+    expect(r.ganhoBrutoNecessario).toBe(400)
+    // Ganhos brutos de R$ 600 no período: economia 600 x 25% = R$ 150; saldo 150 - 100 = +R$ 50
+    expect(r.economiaPeriodo).toBe(150)
+    expect(r.saldoPeriodo).toBe(50)
+    expect(r.compensa).toBe(true)
+    expect(r.saldoPorDia).toBeCloseTo(50 / 7)
+  })
+  it('comparador de passes: não compensa quando a economia não paga o pacote', () => {
+    // Pacote R$ 100, taxa 20%, bruto do período R$ 300: economia R$ 60, saldo -R$ 40
+    const r = compararPasse({ nome: 'Pacote Taxa Zero 99', preco: 100, duracaoDias: 7, ganhosPeriodo: 300, taxaAtualPercent: 20, ganhoMedioCorrida: 15, ganhoPorHora: 30 })
+    expect(r.economiaPeriodo).toBe(60)
+    expect(r.saldoPeriodo).toBe(-40)
+    expect(r.compensa).toBe(false)
+    // economia/corrida = 15 x 20% = R$ 3 -> ceil(100/3) = 34 corridas; economia/hora = R$ 6 -> 16,67h
+    expect(r.corridasEquilibrio).toBe(34)
+    expect(r.horasEquilibrio).toBeCloseTo(100 / 6)
+  })
+  it('comparador de passes: valores zerados não inventam resultado', () => {
+    const r = compararPasse({ nome: 'Passe Uber', preco: 0, duracaoDias: 7, ganhosPeriodo: 0, taxaAtualPercent: 0, ganhoMedioCorrida: 0, ganhoPorHora: 0 })
+    expect(r.compensa).toBeNull()
+    expect(r.corridasEquilibrio).toBeNull()
+    expect(r.horasEquilibrio).toBeNull()
+    expect(r.ganhoBrutoNecessario).toBeNull()
   })
 })
