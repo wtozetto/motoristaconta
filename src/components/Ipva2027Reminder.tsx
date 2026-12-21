@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { formatDateISO } from '../lib/format'
+import { formatBRL, formatDateISO } from '../lib/format'
 import {
   IPVA_2027_FINAIS,
   IPVA_2027_FONTE,
+  estimativaIpva2027,
   ipva2027Observacao,
   ipva2027Titulo,
   ipva2027VencimentoISO,
 } from '../lib/ipva2027'
+import { MoneyInput } from './MoneyInput'
 import type { ContaFixa, ContaFixaInput } from '../types'
 
 interface Ipva2027ReminderProps {
@@ -15,11 +17,14 @@ interface Ipva2027ReminderProps {
 }
 
 /**
- * Lembrete do IPVA SP 2027 por final de placa. Coleta apenas o final da
- * placa: nenhum dado financeiro e nenhum pagamento são processados aqui.
+ * Lembrete do IPVA SP 2027 por final de placa, com estimativa de valor a
+ * partir do valor venal informado (alíquota de 4% de carros de passeio).
+ * A estimativa é só exibida na tela: não é salva nem processa pagamento.
  */
 export function Ipva2027Reminder({ contasFixas, onAdd }: Ipva2027ReminderProps) {
   const [finalPlaca, setFinalPlaca] = useState('')
+  const [valorVenal, setValorVenal] = useState(0)
+  const estimativa = estimativaIpva2027(valorVenal)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -99,6 +104,46 @@ export function Ipva2027Reminder({ contasFixas, onAdd }: Ipva2027ReminderProps) 
           </p>
         </div>
       ) : null}
+      <div className="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+        <div className="sm:max-w-xs">
+          <MoneyInput
+            id="ipva-2027-valor-venal"
+            label="Valor venal do veículo (R$)"
+            value={valorVenal}
+            onChange={setValorVenal}
+            hint="Estimativa com alíquota de 4% para carros de passeio (SP)."
+          />
+        </div>
+        {estimativa ? (
+          <div className="space-y-1 text-sm">
+            <p>
+              IPVA estimado: <strong>{formatBRL(estimativa.ipva)}</strong> (4% de{' '}
+              {formatBRL(estimativa.valorVenal)})
+            </p>
+            <p>
+              Cota única em janeiro{vencimento ? ` (até ${formatDateISO(vencimento)})` : ''} com
+              3% de desconto: <strong>{formatBRL(estimativa.janeiroComDesconto)}</strong>
+            </p>
+            <p>
+              Cota única em fevereiro, sem desconto:{' '}
+              <strong>{formatBRL(estimativa.fevereiroIntegral)}</strong>
+            </p>
+            <p>
+              Parcelado sem desconto: <strong>{estimativa.parcelas}x de{' '}
+              {formatBRL(estimativa.parcela)}</strong> (janeiro a maio)
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">
+            Informe o valor venal para ver a cota única de janeiro com 3% de desconto, o integral
+            de fevereiro e o valor de cada parcela.
+          </p>
+        )}
+        <p className="text-xs text-slate-500">
+          É uma estimativa com a alíquota de 4% para carros de passeio. O valor oficial é o da
+          guia do IPVA.
+        </p>
+      </div>
       {jaCadastrado ? (
         <p className="text-sm text-emerald-700 dark:text-emerald-300">
           Esse lembrete já está cadastrado nos seus vencimentos.

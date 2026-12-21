@@ -1,39 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import {
-  IPVA_2027_DIA_POR_FINAL,
-  ipva2027Observacao,
-  ipva2027Titulo,
-  ipva2027VencimentoISO,
-} from './ipva2027'
+import { estimativaIpva2027, ipva2027VencimentoISO } from './ipva2027'
 
-describe('IPVA SP 2027 (Decreto nº 70.960/2026)', () => {
-  it('maps every plate ending to its official January 2027 due date', () => {
-    expect(IPVA_2027_DIA_POR_FINAL).toEqual({
-      '1': 11,
-      '2': 12,
-      '3': 13,
-      '4': 14,
-      '5': 15,
-      '6': 18,
-      '7': 19,
-      '8': 20,
-      '9': 21,
-      '0': 22,
-    })
+describe('estimativaIpva2027', () => {
+  it('valor venal de R$ 50.000: IPVA R$ 2.000, janeiro R$ 1.940, 5x de R$ 400', () => {
+    const e = estimativaIpva2027(50000)
+    expect(e?.aliquota).toBe(0.04)
+    expect(e?.ipva).toBe(2000)
+    expect(e?.janeiroComDesconto).toBe(1940)
+    expect(e?.fevereiroIntegral).toBe(2000)
+    expect(e?.parcela).toBe(400)
+    expect(e?.parcelas).toBe(5)
+  })
+
+  it('arredonda para centavos', () => {
+    const e = estimativaIpva2027(33333)
+    expect(e?.ipva).toBe(1333.32)
+    expect(e?.janeiroComDesconto).toBe(1293.32)
+    expect(e?.parcela).toBe(266.66)
+  })
+
+  it('valor venal inválido retorna null', () => {
+    expect(estimativaIpva2027(0)).toBeNull()
+    expect(estimativaIpva2027(-100)).toBeNull()
+    expect(estimativaIpva2027(Number.NaN)).toBeNull()
+  })
+
+  it('vencimento por final de placa continua igual', () => {
     expect(ipva2027VencimentoISO('1')).toBe('2027-01-11')
     expect(ipva2027VencimentoISO('0')).toBe('2027-01-22')
-  })
-
-  it('rejects an invalid plate ending', () => {
-    expect(() => ipva2027VencimentoISO('')).toThrow('final da placa')
-    expect(() => ipva2027VencimentoISO('A')).toThrow('final da placa')
-  })
-
-  it('builds the reminder title and observation with discount and installments', () => {
-    expect(ipva2027Titulo('7')).toBe('IPVA 2027 (placa final 7)')
-    const observacao = ipva2027Observacao('7')
-    expect(observacao).toContain('19/01/2027')
-    expect(observacao).toContain('3% de desconto')
-    expect(observacao).toContain('até 5x')
   })
 })

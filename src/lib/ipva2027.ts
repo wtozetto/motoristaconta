@@ -44,3 +44,41 @@ export function ipva2027Observacao(finalPlaca: string): string {
     `(janeiro a maio, conforme o valor). Fonte: Decreto SP nº 70.960/2026.`
   )
 }
+
+/** Alíquota do IPVA SP para carros de passeio (premissa da estimativa). */
+export const IPVA_2027_ALIQUOTA_PASSEIO = 0.04
+
+export interface EstimativaIpva2027 {
+  valorVenal: number
+  aliquota: number
+  /** IPVA estimado (valor venal × alíquota). */
+  ipva: number
+  /** Cota única de janeiro com 3% de desconto. */
+  janeiroComDesconto: number
+  /** Cota única de fevereiro, sem desconto. */
+  fevereiroIntegral: number
+  /** Valor de cada parcela no parcelamento em 5 vezes, sem desconto. */
+  parcela: number
+  parcelas: 5
+}
+
+const arredondaCentavos = (valor: number) => Math.round(valor * 100) / 100
+
+/**
+ * Estimativa do IPVA a partir do valor venal informado pelo motorista,
+ * com a alíquota de 4% de carros de passeio em SP. É só uma estimativa:
+ * o valor oficial é o da guia. Retorna null para valor venal inválido.
+ */
+export function estimativaIpva2027(valorVenal: number): EstimativaIpva2027 | null {
+  if (!Number.isFinite(valorVenal) || valorVenal <= 0) return null
+  const ipva = arredondaCentavos(valorVenal * IPVA_2027_ALIQUOTA_PASSEIO)
+  return {
+    valorVenal,
+    aliquota: IPVA_2027_ALIQUOTA_PASSEIO,
+    ipva,
+    janeiroComDesconto: arredondaCentavos(ipva * 0.97),
+    fevereiroIntegral: ipva,
+    parcela: arredondaCentavos(ipva / 5),
+    parcelas: 5,
+  }
+}
