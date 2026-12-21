@@ -6,8 +6,8 @@ import { supabase } from '../services/supabase'
 import type { TimeEntry } from '../types'
 import { formatBRL, formatNumber2, formatPercent, todayISO } from '../lib/format'
 import {
-  IPVA_ESTADOS, consumoReal, ipvaDoEstado, mapaMelhoresDias, melhorCombustivel,
-  metaDoDia, resumoImposto, simularCenario, type Cenario,
+  IPVA_ESTADOS, compararPasse, consumoReal, ipvaDoEstado, mapaMelhoresDias, melhorCombustivel,
+  metaDoDia, resumoImposto, simularCenario, type Cenario, type PasseInput,
 } from '../lib/ferramentas'
 
 const card = 'rounded-2xl border border-amber-200 bg-white p-4 shadow-sm dark:border-amber-900/40 dark:bg-slate-900'
@@ -35,6 +35,10 @@ export function FerramentasPage() {
   const [precoEtanol, setPrecoEtanol] = useState(4.23)
   const [precoGasolina, setPrecoGasolina] = useState(6.37)
   const [entries, setEntries] = useState<TimeEntry[]>([])
+  const [passes, setPasses] = useState<PasseInput[]>([
+    { nome: 'Passe Uber', preco: 0, duracaoDias: 7, ganhosPeriodo: 0, taxaAtualPercent: 0, ganhoMedioCorrida: 0, ganhoPorHora: 0 },
+    { nome: 'Pacote Taxa Zero 99', preco: 0, duracaoDias: 7, ganhosPeriodo: 0, taxaAtualPercent: 0, ganhoMedioCorrida: 0, ganhoPorHora: 0 },
+  ])
   const [cenarios, setCenarios] = useState<Cenario[]>([
     { nome: 'Próprio combustão', custoFixoSemanal: 350, kmSemana: 1200, horasSemana: 50, consumoPorKm: 0.09, precoEnergia: 6.37, manutencaoPorKm: 0.15, ganhoBrutoSemanal: 3000 },
     { nome: 'Alugado elétrico', custoFixoSemanal: 1300, kmSemana: 1200, horasSemana: 50, consumoPorKm: 0.15, precoEnergia: 1.0, manutencaoPorKm: 0.02, ganhoBrutoSemanal: 3000 },
@@ -65,7 +69,7 @@ export function FerramentasPage() {
     <div className="mx-auto max-w-5xl space-y-5">
       <header>
         <h1 className="text-2xl font-bold">Ferramentas do motorista</h1>
-        <p className="text-sm text-slate-500">IPVA, imposto, meta do dia, simulador, consumo real e melhores dias — usando seus lançamentos.</p>
+        <p className="text-sm text-slate-500">IPVA, imposto, meta do dia, simulador, consumo real, melhores dias e comparador de passes — usando seus lançamentos.</p>
       </header>
 
       <section className={card}>
@@ -193,6 +197,75 @@ export function FerramentasPage() {
         )}
         <p className="mt-2 text-xs text-slate-500">O tempo online é registrado por dia (sem hora de início), então o mapa é por dia da semana × app, com gastos do dia rateados pelos ganhos.</p>
       </section>
+      <section className={card}>
+        <h2 className="font-bold">7. Comparador de passes — Passe Uber × Pacote Taxa Zero 99</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Digite os valores que aparecem para você no app: a conta usa só o que você digitar, sem preço presumido.
+          A conta supõe taxa zerada durante o pacote: economia no período = ganhos brutos (antes da taxa) × taxa atual.
+          O equilíbrio mostra quantas corridas e horas até a economia de taxa pagar o pacote.
+        </p>
+        <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          ⚠️ Os preços dos pacotes variam por praça/cidade e por motorista — confira o valor no seu app antes de decidir.
+          O Passe Uber e o Pacote Taxa Zero estão sob disputa judicial, embora em vigor: as regras podem mudar por decisão da Justiça.
+        </p>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          {passes.map((passe, i) => {
+            const r = compararPasse(passe)
+            const set = (patch: Partial<PasseInput>) => setPasses(passes.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+            return (
+              <div key={passe.nome} className="space-y-2 rounded-xl border p-3 dark:border-slate-700">
+                <h3 className="font-semibold">{passe.nome}</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <Num label="Preço do pacote (R$)" value={passe.preco} step="0.01" onChange={(n) => set({ preco: n })} />
+                  <Num label="Duração do pacote (dias)" value={passe.duracaoDias} onChange={(n) => set({ duracaoDias: n })} />
+                  <Num label="Ganhos brutos no período, antes da taxa (R$)" value={passe.ganhosPeriodo} step="0.01" onChange={(n) => set({ ganhosPeriodo: n })} />
+                  <Num label="Taxa atual sem o pacote (%)" value={passe.taxaAtualPercent} step="0.1" onChange={(n) => set({ taxaAtualPercent: Math.min(100, n) })} />
+                  <Num label="Ganho bruto médio por corrida (R$)" value={passe.ganhoMedioCorrida} step="0.01" onChange={(n) => set({ ganhoMedioCorrida: n })} />
+                  <Num label="Ganho bruto médio por hora online (R$)" value={passe.ganhoPorHora} step="0.01" onChange={(n) => set({ ganhoPorHora: n })} />
+                </div>
+                {r.compensa === null && r.corridasEquilibrio === null ? (
+                  <p className="text-sm text-slate-500">Preencha preço, ganhos e taxa para ver se compensa.</p>
+                ) : (
+                  <ul className="list-disc space-y-1 pl-5 text-sm">
+                    {r.corridasEquilibrio !== null && (
+                      <li>Equilíbrio: <strong>{r.corridasEquilibrio} corridas</strong> (economia de {formatBRL(r.economiaPorCorrida)}/corrida)</li>
+                    )}
+                    {r.horasEquilibrio !== null && (
+                      <li>Equilíbrio: <strong>{formatNumber2(r.horasEquilibrio)} horas online</strong> (economia de {formatBRL(r.economiaPorHora)}/hora)</li>
+                    )}
+                    {r.ganhoBrutoNecessario !== null && (
+                      <li>Precisa faturar {formatBRL(r.ganhoBrutoNecessario)} brutos no período para empatar.</li>
+                    )}
+                    {r.compensa !== null && (
+                      <li>
+                        Com {formatBRL(passe.ganhosPeriodo)} brutos em {passe.duracaoDias} dia(s): economia de taxa de {formatBRL(r.economiaPeriodo)},
+                        saldo de <strong>{formatBRL(r.saldoPeriodo)}</strong>
+                        {r.saldoPorDia !== null && <> ({formatBRL(r.saldoPorDia)}/dia)</>} —{' '}
+                        <strong>{r.compensa ? 'compensa ✅' : 'não compensa ❌'}</strong>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </div>
+            )
+          })}
+        </div>
+        {(() => {
+          const [a, b] = passes.map(compararPasse)
+          if (a.compensa === null || b.compensa === null || a.saldoPorDia === null || b.saldoPorDia === null) return null
+          const melhorPasse = a.saldoPorDia >= b.saldoPorDia ? a : b
+          return (
+            <p className="mt-3 text-sm">
+              Comparando os dois com os valores digitados, o melhor saldo por dia é o <strong>{melhorPasse.nome}</strong> ({formatBRL(melhorPasse.saldoPorDia ?? 0)}/dia).
+            </p>
+          )
+        })()}
+        <p className="mt-2 text-xs text-slate-500">
+          Exemplo de conta: pacote de R$ 100, taxa atual de 25% e ganho médio de R$ 20/corrida → economia de R$ 5/corrida → equilíbrio em 20 corridas.
+          Se o seu pacote reduzir a taxa sem zerar, a economia real será menor que a calculada aqui.
+        </p>
+      </section>
+
     </div>
   )
 }

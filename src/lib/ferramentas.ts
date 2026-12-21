@@ -149,3 +149,49 @@ export function mapaMelhoresDias(registros: Registro[], entries: TimeEntry[]): C
   for (const c of celulas.values()) c.lucroPorHora = c.minutos > 0 ? c.lucroEstimado / (c.minutos / 60) : null
   return [...celulas.values()].sort((a, b) => (b.lucroPorHora ?? -Infinity) - (a.lucroPorHora ?? -Infinity))
 }
+
+/* 7) Comparador de passes — Passe Uber x Pacote Taxa Zero 99
+   Conta: com o pacote, a taxa da plataforma no período é zerada.
+   Economia no período = ganhos brutos (antes da taxa) x taxa atual.
+   Equilíbrio: quantas corridas/horas até a economia de taxa pagar o pacote.
+   Nenhum preço é presumido: todos os valores são digitados pelo motorista. */
+export interface PasseInput {
+  nome: string
+  preco: number // R$ do pacote, digitado pelo motorista
+  duracaoDias: number // validade do pacote em dias
+  ganhosPeriodo: number // ganhos brutos no período, antes da taxa (R$)
+  taxaAtualPercent: number // taxa da plataforma sem o pacote (%)
+  ganhoMedioCorrida: number // ganho bruto médio por corrida (R$)
+  ganhoPorHora: number // ganho bruto médio por hora online (R$)
+}
+export interface PasseResultado {
+  nome: string
+  economiaPeriodo: number // taxa que deixaria de pagar no período
+  saldoPeriodo: number // economia - preço do pacote
+  saldoPorDia: number | null
+  compensa: boolean | null // null = faltam valores para concluir
+  ganhoBrutoNecessario: number | null // bruto no período para empatar
+  economiaPorCorrida: number
+  corridasEquilibrio: number | null
+  economiaPorHora: number
+  horasEquilibrio: number | null
+}
+export function compararPasse(p: PasseInput): PasseResultado {
+  const taxa = Math.min(100, Math.max(0, p.taxaAtualPercent)) / 100
+  const economiaPeriodo = p.ganhosPeriodo * taxa
+  const saldoPeriodo = economiaPeriodo - p.preco
+  const economiaPorCorrida = p.ganhoMedioCorrida * taxa
+  const economiaPorHora = p.ganhoPorHora * taxa
+  return {
+    nome: p.nome,
+    economiaPeriodo,
+    saldoPeriodo,
+    saldoPorDia: p.duracaoDias > 0 ? saldoPeriodo / p.duracaoDias : null,
+    compensa: p.preco > 0 && p.ganhosPeriodo > 0 && taxa > 0 ? saldoPeriodo >= 0 : null,
+    ganhoBrutoNecessario: taxa > 0 && p.preco > 0 ? p.preco / taxa : null,
+    economiaPorCorrida,
+    corridasEquilibrio: economiaPorCorrida > 0 && p.preco > 0 ? Math.ceil(p.preco / economiaPorCorrida) : null,
+    economiaPorHora,
+    horasEquilibrio: economiaPorHora > 0 && p.preco > 0 ? p.preco / economiaPorHora : null,
+  }
+}
