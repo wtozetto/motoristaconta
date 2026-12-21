@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useData } from '../data/DataContext'
 import { useDrive } from '../drive/DriveContext'
@@ -14,6 +14,7 @@ import {
 import { downloadJsonBackup, downloadTextFile, fullBackupToCsv } from '../lib/csv'
 import { todayISO } from '../lib/format'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { CategoriasPage } from './CategoriasPage'
 import type { ImportMode } from '../lib/backup'
 import type { ThemePreference } from '../types'
 import { aggregateRegistros } from '../lib/calculations'
@@ -35,6 +36,22 @@ import {
   deleteDriveFile,
   findFileByName,
 } from '../drive/api'
+
+const ABAS = [
+  { id: 'metas', label: 'Metas' },
+  { id: 'alertas', label: 'Alertas' },
+  { id: 'aparencia', label: 'Aparência' },
+  { id: 'dados', label: 'Dados/Drive' },
+  { id: 'categorias', label: 'Categorias' },
+  { id: 'conta', label: 'Conta' },
+] as const
+
+type AbaConfig = (typeof ABAS)[number]['id']
+
+const UFS = [
+  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG',
+  'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+] as const
 
 export function ConfigPage() {
   const { session, logout, ensureDriveToken } = useAuth()
@@ -62,6 +79,14 @@ export function ConfigPage() {
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false)
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const abaParam = searchParams.get('aba')
+  const aba: AbaConfig = ABAS.some((item) => item.id === abaParam)
+    ? (abaParam as AbaConfig)
+    : 'metas'
+  function selecionarAba(novaAba: AbaConfig) {
+    setSearchParams({ aba: novaAba }, { replace: true })
+  }
 
   async function handleDeleteAccount() {
     if (!supabase || !session?.supabaseUserId || deletingAccount) return
@@ -213,18 +238,41 @@ export function ConfigPage() {
   }
 
   return (
-    <div className="page-shell page-shell--estreita space-y-6">
-      <header className="page-header">
-        <div>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header>
         <h1 className="text-2xl font-bold">Configurações</h1>
         <p className="text-sm text-slate-500">
           Preferências locais, metas, alertas de manutenção e backup em nuvem.
         </p>
-      </div>
       </header>
 
+      <div
+        role="tablist"
+        aria-label="Seções de configurações"
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
+      >
+        {ABAS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={aba === item.id}
+            onClick={() => selecionarAba(item.id)}
+            className={`h-11 flex-none rounded-full px-4 text-sm font-semibold ${
+              aba === item.id
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {aba === 'metas' ? (
+        <>
       {/* Metas financeiras */}
-      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Metas Financeiras</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
@@ -272,15 +320,66 @@ export function ConfigPage() {
               }}
             />
           </label>
+          <label className="text-sm">
+            Meta diária de ganhos (R$)
+            <input
+              type="number"
+              min={0}
+              step="10"
+              className="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-950"
+              value={settings.metaDiaria ?? 0}
+              onChange={(e) => {
+                const amount = Number(e.target.value)
+                updateSettings({ metaDiaria: Number.isFinite(amount) ? Math.max(0, amount) : 0 })
+              }}
+            />
+          </label>
+          <label className="text-sm">
+            Placa do veículo
+            <input
+              type="text"
+              maxLength={8}
+              autoComplete="off"
+              placeholder="ABC1D23"
+              className="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3 uppercase dark:border-slate-700 dark:bg-slate-950"
+              value={settings.placaVeiculo ?? ''}
+              onChange={(e) =>
+                updateSettings({
+                  placaVeiculo: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
+                })
+              }
+            />
+          </label>
+          <label className="text-sm">
+            Estado do veículo (UF)
+            <select
+              className="mt-1 h-11 w-full rounded-xl border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-950"
+              value={settings.ufVeiculo ?? ''}
+              onChange={(e) => updateSettings({ ufVeiculo: e.target.value })}
+            >
+              <option value="">Selecione</option>
+              {UFS.map((sigla) => (
+                <option key={sigla} value={sigla}>
+                  {sigla}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <p className="mt-2 text-xs text-slate-500">
           Padrão de reserva: 15% dos ganhos brutos. A dica do dashboard compara esse valor acumulado
-          com o lucro líquido do período.
+          com o lucro líquido do período. A placa e o estado alimentam os lembretes de IPVA; a meta
+          diária aparece no Início.
         </p>
       </section>
 
-      {/* Alertas de Manutenção */}
-      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
+        </>
+      ) : null}
+
+      {aba === 'alertas' ? (
+        <>
+      {/* Notificações de vencimentos */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Notificações de vencimentos</h2>
         <label className="mt-3 flex items-start gap-3 text-sm">
           <input
@@ -297,7 +396,7 @@ export function ConfigPage() {
       </section>
 
       {/* Alertas de Manutenção */}
-      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Alertas de Manutenção Preventiva</h2>
         <p className="mt-1 text-xs text-slate-500">
           Configure com quanta antecedência o aplicativo deve avisar sobre manutenções próximas de
@@ -337,8 +436,12 @@ export function ConfigPage() {
         </div>
       </section>
 
-      {/* Aparência */}
-      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
+        </>
+      ) : null}
+
+      {aba === 'aparencia' ? (
+      /* Aparência */
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Aparência</h2>
         <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Tema">
           {(
@@ -369,8 +472,12 @@ export function ConfigPage() {
         </div>
       </section>
 
+      ) : null}
+
+      {aba === 'dados' ? (
+        <>
       {/* Backup e exportação */}
-      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Backup e exportação</h2>
         <p className="mt-1 text-xs text-slate-500">
           Os arquivos exportados contêm todos os lançamentos diários, histórico de manutenções e
@@ -422,7 +529,7 @@ export function ConfigPage() {
       </section>
 
       {/* Google Drive */}
-      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Google Drive (automático)</h2>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           O aplicativo compara a data de modificação entre este aparelho e o Google Drive,
@@ -505,8 +612,15 @@ export function ConfigPage() {
         </p>
       </section>
 
+        </>
+      ) : null}
+
+      {aba === 'categorias' ? <CategoriasPage /> : null}
+
+      {aba === 'conta' ? (
+        <>
       {/* Conta */}
-      <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="font-semibold">Conta</h2>
         <dl className="mt-3 space-y-1 text-sm">
           <div className="flex justify-between gap-4">
@@ -572,6 +686,9 @@ export function ConfigPage() {
           </p>
         ) : null}
       </section>
+
+        </>
+      ) : null}
 
       <ConfirmDialog
         open={deleteAccountOpen}

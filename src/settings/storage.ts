@@ -32,6 +32,24 @@ export function loadSettings(scope = ''): AppSettings {
       gastosFixosMensais: Number(parsed.gastosFixosMensais ?? DEFAULT_SETTINGS.gastosFixosMensais),
       notificacoesVencimento:
         parsed.notificacoesVencimento ?? DEFAULT_SETTINGS.notificacoesVencimento,
+      // Campos opcionais (Central do IPVA / onboarding): só entram se vierem
+      // válidos do storage; ausência = undefined (fallback), sem migration.
+      ...(typeof parsed.placaVeiculo === 'string' && parsed.placaVeiculo
+        ? { placaVeiculo: parsed.placaVeiculo }
+        : {}),
+      ...(typeof parsed.ufVeiculo === 'string' && parsed.ufVeiculo
+        ? { ufVeiculo: parsed.ufVeiculo }
+        : {}),
+      ...(typeof parsed.renavamVeiculo === 'string' && parsed.renavamVeiculo
+        ? { renavamVeiculo: parsed.renavamVeiculo }
+        : {}),
+      ...(Number.isFinite(parsed.ipvaValorConsultado)
+        ? { ipvaValorConsultado: Number(parsed.ipvaValorConsultado) }
+        : {}),
+      ...(Number.isFinite(parsed.metaDiaria) ? { metaDiaria: Number(parsed.metaDiaria) } : {}),
+      ...(typeof parsed.onboardingConcluido === 'boolean'
+        ? { onboardingConcluido: parsed.onboardingConcluido }
+        : {}),
     }
   } catch {
     return { ...DEFAULT_SETTINGS }

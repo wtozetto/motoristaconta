@@ -8,12 +8,15 @@ import { Toast } from './Toast'
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
 import { NotificationsBell } from './NotificationsBell'
 import { SubscriptionNotice } from './SubscriptionNotice'
+import { Onboarding } from './Onboarding'
 
 type IconName =
   | 'dashboard'
   | 'lancamentos'
   | 'manutencao'
   | 'categorias'
+  | 'ferramentas'
+  | 'relogio'
   | 'lembretes'
   | 'plano'
   | 'configuracoes'
@@ -37,6 +40,17 @@ const ICON_PATHS: Record<IconName, string[]> = {
     'M3.5 12.5v-9h9L21 12l-8.5 8.5z',
     'M8 8h.01',
   ],
+  ferramentas: [
+    'M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z',
+    'M9 7h6',
+    'M9 12h.01',
+    'M12 12h.01',
+    'M15 12h.01',
+    'M9 16h.01',
+    'M12 16h.01',
+    'M15 16h.01',
+  ],
+  relogio: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M12 7v5l3.5 2'],
   lembretes: [
     'M6 16v-5a6 6 0 1 1 12 0v5l1.5 3h-15z',
     'M10 21a2.2 2.2 0 0 0 4 0',
@@ -83,23 +97,22 @@ const GRUPOS: { titulo: string; itens: NavItem[] }[] = [
   {
     titulo: 'Principal',
     itens: [
-      { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { to: '/dashboard', label: 'Início', icon: 'dashboard' },
       { to: '/lancamentos', label: 'Lançamentos', icon: 'lancamentos' },
+      { to: '/ferramentas', label: 'Ferramentas', icon: 'ferramentas' },
     ],
   },
   {
-    titulo: 'Gestão',
+    titulo: 'Carro',
     itens: [
       { to: '/manutencao', label: 'Manutenção', icon: 'manutencao' },
-      { to: '/categorias', label: 'Categorias', icon: 'categorias' },
-      { to: '/lembretes', label: 'Lembretes', icon: 'lembretes' },
-      { to: '/ferramentas', label: 'Ferramentas', icon: 'categorias' },
+      { to: '/lembretes', label: 'Lembretes/IPVA', shortLabel: 'Lembretes', icon: 'lembretes' },
     ],
   },
   {
     titulo: 'Conta',
     itens: [
-      { to: '/assinatura', label: 'Meu Plano', icon: 'plano' },
+      { to: '/assinatura', label: 'Meu Plano', shortLabel: 'Plano', icon: 'plano' },
       { to: '/configuracoes', label: 'Configurações', shortLabel: 'Ajustes', icon: 'configuracoes' },
       { to: '/atalhos', label: 'Ajuda e atalhos', shortLabel: 'Ajuda', icon: 'ajuda' },
     ],
@@ -115,13 +128,46 @@ const ITEM_ADMIN: NavItem = {
 
 const TODOS_ITENS = GRUPOS.flatMap((grupo) => grupo.itens)
 
-/** Itens da barra inferior do celular; o restante fica na folha "Mais". */
-const ITENS_BARRA_INFERIOR = TODOS_ITENS.filter((item) =>
-  ['/dashboard', '/lancamentos', '/manutencao', '/lembretes'].includes(item.to),
+/** Barra inferior do celular: Início · Lançamentos · + · Ferramentas · Mais.
+ *  O botão central "+" abre a folha rápida; o restante fica na folha "Mais". */
+const ITENS_BARRA_ESQUERDA = TODOS_ITENS.filter((item) =>
+  ['/dashboard', '/lancamentos'].includes(item.to),
 )
+const ITEM_FERRAMENTAS = TODOS_ITENS.find((item) => item.to === '/ferramentas')!
+const ITENS_BARRA_INFERIOR = [...ITENS_BARRA_ESQUERDA, ITEM_FERRAMENTAS]
+
+/** Links da folha rápida do botão central "+". */
+const ACOES_RAPIDAS: { to: string; label: string; descricao: string; icon: IconName }[] = [
+  {
+    to: '/lancamentos',
+    label: 'Novo lançamento',
+    descricao: 'Ganhos, combustível e gastos do dia',
+    icon: 'lancamentos',
+  },
+  {
+    to: '/dashboard#tempo-online',
+    label: 'Registrar horas',
+    descricao: 'Tempo online por aplicativo',
+    icon: 'relogio',
+  },
+  {
+    to: '/ferramentas',
+    label: 'Ferramentas',
+    descricao: 'IPVA, meta do dia, custo por km e mais',
+    icon: 'ferramentas',
+  },
+]
 
 function navClassName({ isActive }: { isActive: boolean }) {
-  return `app-nav-link ${isActive ? 'app-nav-active' : 'app-nav-idle'}`
+  return `app-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium [&>svg]:h-5 [&>svg]:w-5 [&>svg]:flex-none ${
+    isActive ? 'app-nav-active' : 'app-nav-idle'
+  }`
+}
+
+function navClassNameCompacta({ isActive }: { isActive: boolean }) {
+  return `app-nav-link flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-medium leading-tight [&>svg]:h-6 [&>svg]:w-6 ${
+    isActive ? 'app-nav-active' : 'app-nav-idle'
+  }`
 }
 
 function iniciais(nome?: string | null) {
@@ -140,6 +186,7 @@ export function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const [maisAberto, setMaisAberto] = useState(false)
+  const [rapidoAberto, setRapidoAberto] = useState(false)
   useKeyboardShortcuts(navigate, syncNow)
   useSyncTimer()
 
@@ -152,27 +199,41 @@ export function Layout() {
   const itensMais = TODOS_ITENS.filter(
     (item) => !ITENS_BARRA_INFERIOR.some((barra) => barra.to === item.to),
   )
-  const maisAtivo = [...itensMais, ...(ehAdmin ? [ITEM_ADMIN] : [])].some(
-    (item) => location.pathname === item.to,
-  )
+  const maisAtivo =
+    location.pathname === '/categorias' ||
+    [...itensMais, ...(ehAdmin ? [ITEM_ADMIN] : [])].some(
+      (item) => location.pathname === item.to,
+    )
   const secaoAtual =
-    [...TODOS_ITENS, ITEM_ADMIN].find((item) => location.pathname === item.to)?.label ??
-    'MotoristaConta'
+    location.pathname === '/categorias'
+      ? 'Categorias'
+      : ([...TODOS_ITENS, ITEM_ADMIN].find((item) => location.pathname === item.to)?.label ??
+        'MotoristaConta')
 
   const [ultimaRota, setUltimaRota] = useState(location.pathname)
   if (ultimaRota !== location.pathname) {
     setUltimaRota(location.pathname)
     setMaisAberto(false)
+    setRapidoAberto(false)
   }
 
   useEffect(() => {
-    if (!maisAberto) return
+    if (!location.hash) return
+    const timer = setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
+    return () => clearTimeout(timer)
+  }, [location.pathname, location.hash])
+
+  useEffect(() => {
+    if (!maisAberto && !rapidoAberto) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMaisAberto(false)
+      if (event.key === 'Escape') {
+        setMaisAberto(false)
+        setRapidoAberto(false)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [maisAberto])
+  }, [maisAberto, rapidoAberto])
 
   if (isInitialSyncing) {
     return (
@@ -247,7 +308,12 @@ export function Layout() {
         <img src="/icon-192.png" alt="MotoristaConta" className="mx-auto h-11 w-11 object-contain" />
         <nav className="mt-5 min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="Principal">
           {[...TODOS_ITENS, ...(ehAdmin ? [ITEM_ADMIN] : [])].map((item) => (
-            <NavLink key={item.to} to={item.to} className={navClassName} aria-label={item.label}>
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={navClassNameCompacta}
+              aria-label={item.label}
+            >
               <NavIcon name={item.icon} />
               <span>{item.shortLabel ?? item.label}</span>
             </NavLink>
@@ -293,30 +359,53 @@ export function Layout() {
           </div>
         </header>
 
-        <main className="app-content">
+        <main className="app-content px-4 py-6 pb-28 sm:px-6 md:pb-24 lg:px-8">
           <SubscriptionNotice />
           <Outlet />
         </main>
       </div>
 
-      {/* Celular: barra inferior + folha "Mais" */}
+      {/* Celular: barra inferior Início · Lançamentos · + · Ferramentas · Mais */}
       <nav
-        className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 border-t px-2 pt-1.5 md:hidden"
+        className="app-mobile-nav fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden"
         aria-label="Principal"
       >
-        <div className="mx-auto flex max-w-lg gap-1">
-          {ITENS_BARRA_INFERIOR.map((item) => (
-            <NavLink key={item.to} to={item.to} className={navClassName}>
+        <div className="mx-auto flex max-w-lg items-end gap-1">
+          {ITENS_BARRA_ESQUERDA.map((item) => (
+            <NavLink key={item.to} to={item.to} className={(state) => `${navClassNameCompacta(state)} min-h-12 flex-1`}>
               <NavIcon name={item.icon} />
               <span>{item.shortLabel ?? item.label}</span>
             </NavLink>
           ))}
           <button
             type="button"
+            onClick={() => setRapidoAberto(true)}
+            aria-haspopup="dialog"
+            aria-expanded={rapidoAberto}
+            aria-label="Ações rápidas: novo lançamento, horas ou ferramentas"
+            className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold leading-tight text-emerald-700 dark:text-emerald-300"
+          >
+            <span
+              aria-hidden="true"
+              className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-3xl font-light leading-none text-white shadow-lg shadow-emerald-600/30 ring-4 ring-white dark:ring-slate-900"
+            >
+              +
+            </span>
+            <span>Lançar</span>
+          </button>
+          <NavLink
+            to={ITEM_FERRAMENTAS.to}
+            className={(state) => `${navClassNameCompacta(state)} min-h-12 flex-1`}
+          >
+            <NavIcon name={ITEM_FERRAMENTAS.icon} />
+            <span>{ITEM_FERRAMENTAS.shortLabel ?? ITEM_FERRAMENTAS.label}</span>
+          </NavLink>
+          <button
+            type="button"
             onClick={() => setMaisAberto(true)}
             aria-haspopup="dialog"
             aria-expanded={maisAberto}
-            className={`app-nav-link ${maisAtivo ? 'app-nav-active' : 'app-nav-idle'}`}
+            className={`min-h-12 flex-1 ${navClassNameCompacta({ isActive: maisAtivo })}`}
           >
             <NavIcon name="mais" />
             <span>Mais</span>
@@ -324,9 +413,69 @@ export function Layout() {
         </div>
       </nav>
 
+      {/* Tablet/desktop: ação rápida global (no celular é o "+" central) */}
+      <NavLink
+        to="/lancamentos"
+        aria-label="Novo lançamento"
+        className="fixed bottom-6 right-6 z-30 hidden min-h-12 items-center gap-1.5 rounded-full bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 md:inline-flex"
+      >
+        <span aria-hidden="true" className="text-xl font-light leading-none">
+          +
+        </span>
+        Lançar
+      </NavLink>
+
+      {rapidoAberto ? (
+        <div
+          className="sheet-backdrop fixed inset-0 z-40 flex items-end justify-center bg-black/40 md:hidden"
+          role="presentation"
+          onClick={() => setRapidoAberto(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="acoes-rapidas-titulo"
+            className="sheet-panel max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 dark:bg-slate-900"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 id="acoes-rapidas-titulo" className="text-base font-bold">
+                O que você quer fazer?
+              </h2>
+              <button
+                type="button"
+                onClick={() => setRapidoAberto(false)}
+                aria-label="Fechar ações rápidas"
+                className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 [&>svg]:h-5 [&>svg]:w-5"
+              >
+                <NavIcon name="fechar" />
+              </button>
+            </div>
+            <nav className="space-y-1" aria-label="Ações rápidas">
+              {ACOES_RAPIDAS.map((acao) => (
+                <NavLink
+                  key={acao.label}
+                  to={acao.to}
+                  onClick={() => setRapidoAberto(false)}
+                  className="sheet-link flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 [&>svg]:h-6 [&>svg]:w-6 [&>svg]:flex-none"
+                >
+                  <NavIcon name={acao.icon} />
+                  <span>
+                    <span className="block text-sm font-semibold">{acao.label}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      {acao.descricao}
+                    </span>
+                  </span>
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+        </div>
+      ) : null}
+
       {maisAberto ? (
         <div
-          className="sheet-backdrop fixed inset-0 z-40 flex items-end justify-center md:hidden"
+          className="sheet-backdrop fixed inset-0 z-40 flex items-end justify-center bg-black/40 md:hidden"
           role="presentation"
           onClick={() => setMaisAberto(false)}
         >
@@ -334,7 +483,7 @@ export function Layout() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="menu-mais-titulo"
-            className="sheet-panel max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl p-4"
+            className="sheet-panel max-h-[88dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 dark:bg-slate-900"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -375,7 +524,11 @@ export function Layout() {
                   to={item.to}
                   onClick={() => setMaisAberto(false)}
                   className={({ isActive }) =>
-                    `sheet-link ${isActive ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200' : ''}`
+                    `sheet-link flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 text-sm font-medium [&>svg]:h-6 [&>svg]:w-6 [&>svg]:flex-none ${
+                      isActive
+                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'
+                        : ''
+                    }`
                   }
                 >
                   <NavIcon name={item.icon} />
@@ -385,7 +538,7 @@ export function Layout() {
               <button
                 type="button"
                 onClick={logout}
-                className="sheet-link w-full text-left text-rose-700 dark:text-rose-300"
+                className="sheet-link flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-sm font-medium text-rose-700 dark:text-rose-300 [&>svg]:h-6 [&>svg]:w-6 [&>svg]:flex-none"
               >
                 <NavIcon name="sair" />
                 <span>Sair</span>
@@ -394,6 +547,8 @@ export function Layout() {
           </div>
         </div>
       ) : null}
+
+      <Onboarding />
 
       <Toast message={message} status={status} />
     </div>
