@@ -193,6 +193,14 @@ export interface AppSettings {
   lembreteRegistroDiario: boolean  // daily reminder toggle, default false
   gastosFixosMensais: number  // total fixed monthly expenses (seguro+IPVA+depreciacao), default 0
   notificacoesVencimento: boolean
+  // Central do IPVA / onboarding (opcionais; sem migration — vivem nas settings).
+  // Placa e RENAVAM são dados do veículo do próprio usuário: nunca logar.
+  placaVeiculo?: string
+  ufVeiculo?: string
+  renavamVeiculo?: string
+  ipvaValorConsultado?: number // valor exato que o usuário viu no site oficial
+  metaDiaria?: number
+  onboardingConcluido?: boolean
 }
 
 export const BACKUP_VERSION = 2 as const

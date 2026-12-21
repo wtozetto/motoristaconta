@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { Ipva2027Reminder } from '../components/Ipva2027Reminder'
+import { IpvaCentral } from '../components/IpvaCentral'
 import { MoneyInput } from '../components/MoneyInput'
 import { useData } from '../data/DataContext'
 import { formatBRL, formatDateISO } from '../lib/format'
@@ -150,14 +150,12 @@ export function LembretesPage() {
   }
 
   return (
-    <div className="page-shell page-shell--media space-y-6">
-      <header className="page-header">
-        <div>
-          <h1 className="text-2xl font-bold">Lembretes e vencimentos</h1>
-          <p className="text-sm text-slate-500">
-            Cadastre contas do veículo e acompanhe os prazos em ordem de vencimento.
-          </p>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header>
+        <h1 className="text-2xl font-bold">Lembretes e vencimentos</h1>
+        <p className="text-sm text-slate-500">
+          Cadastre contas do veículo e acompanhe os prazos em ordem de vencimento.
+        </p>
         <button
           type="button"
           onClick={() =>
@@ -170,18 +168,13 @@ export function LembretesPage() {
               })),
             )
           }
-          className="btn-secondary px-4 text-sm"
+          className="mt-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold dark:border-slate-800 dark:bg-slate-900"
         >
           Exportar lembretes em PDF
         </button>
       </header>
 
-      <Ipva2027Reminder
-        contasFixas={contasFixas}
-        onAdd={async (input) => {
-          await saveContaFixa(input)
-        }}
-      />
+      <IpvaCentral contasFixas={contasFixas} onAdd={saveContaFixa} />
 
       <form
         onSubmit={handleSubmit}

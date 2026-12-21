@@ -130,8 +130,8 @@ export default function App() {
                 <Route path="lembretes" element={<RemindersAdmin />} />
                 <Route path="configuracoes" element={<SettingsAdmin />} />
               </Route>
-              <Route path="/" element={<Navigate to="/lancamentos" replace />} />
-              <Route path="*" element={<Navigate to="/lancamentos" replace />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

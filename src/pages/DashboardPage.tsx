@@ -91,6 +91,7 @@ export function DashboardPage() {
   const [includeMaintenance, setIncludeMaintenance] = useState(false)
   const [chartView, setChartView] = useState<'summary' | 'evolution' | 'comparison'>('summary')
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
+  const [mostrarDetalhes, setMostrarDetalhes] = useState(() => typeof window === 'undefined' || window.innerWidth >= 768)
   const [timeQuery, setTimeQuery] = useState<{
     key: string
     entries: TimeEntry[]
@@ -310,6 +311,9 @@ export function DashboardPage() {
             { uber: 'uber', noventaenove: '99', indrive: 'indrive' }[filter],
         )?.total_minutes ?? 0)
   const lucroPorHora = lucroLiquidoPorHora(lucroExibido, minutosConsiderados)
+  const lucroHoje = todayMetrics.totalGanhos - todayMetrics.totalGastos
+  const metaDoDiaValor = (settings.metaDiaria ?? 0) > 0 ? (settings.metaDiaria as number) : settings.metaMensal > 0 ? settings.metaMensal / monthDays : 0
+  const proximoVencimento = reminders[0] ?? null
   const lucroPorHoraApps = lucroPorHoraPorPlataforma(
     current.ganhosPorPlataforma,
     gastosExibidos,
@@ -382,7 +386,7 @@ export function DashboardPage() {
     <div className="page-shell page-shell--larga space-y-6">
       <header className="page-header">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <h1 className="text-2xl font-bold">Início</h1>
           <p className="text-sm text-slate-500">
             Período de {range.start} a {range.end}. Setas comparam com o intervalo anterior.
           </p>
@@ -431,6 +435,13 @@ export function DashboardPage() {
           </label>
         </div>
       </header>
+
+      <section aria-label="Resumo de hoje" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <article className="card p-4"><p className="text-xs text-slate-500">Lucro hoje</p><p className={`text-xl font-bold ${lucroHoje >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{formatBRL(lucroHoje)}</p><p className="text-xs text-slate-500">Ganhos {formatBRL(todayMetrics.totalGanhos)}</p></article>
+        <article className="card p-4"><p className="text-xs text-slate-500">Lucro/hora (período)</p><p className="text-xl font-bold">{lucroPorHora === null ? '—' : formatBRL(lucroPorHora)}</p><p className="text-xs text-slate-500">Sem horas registradas mostra —</p></article>
+        <article className="card p-4"><p className="text-xs text-slate-500">Meta do dia</p>{metaDoDiaValor > 0 ? (<><p className="text-xl font-bold">{formatBRL(metaDoDiaValor)}</p><div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="progressbar" aria-label="Progresso da meta do dia" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((todayMetrics.totalGanhos / metaDoDiaValor) * 100))}><div className="progress-bar h-full" style={{ width: `${Math.min(100, Math.max(0, (todayMetrics.totalGanhos / metaDoDiaValor) * 100))}%` }} /></div><p className="mt-1 text-xs text-slate-500">{todayMetrics.totalGanhos >= metaDoDiaValor ? 'Meta batida 🎉' : `Faltam ${formatBRL(metaDoDiaValor - todayMetrics.totalGanhos)}`}</p></>) : (<p className="mt-1 text-sm text-slate-500">Defina em Configurações → Metas.</p>)}</article>
+        <article className="card p-4"><p className="text-xs text-slate-500">Próximo vencimento</p>{proximoVencimento ? (<><p className="font-bold">{proximoVencimento.titulo}</p><p className="text-xs text-slate-500">{formatDateISO(proximoVencimento.dataVencimento)} · {proximoVencimento.mensagem}</p><Link to="/lembretes" className="text-xs font-semibold text-emerald-600 hover:underline">Ver lembretes/IPVA</Link></>) : (<p className="mt-1 text-sm text-slate-500">Nada vencendo. <Link to="/lembretes#central-ipva" className="font-semibold text-emerald-600 hover:underline">Central do IPVA</Link></p>)}</article>
+      </section>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <article className="card overflow-hidden">
@@ -540,6 +551,13 @@ export function DashboardPage() {
         </div>
       ) : null}
 
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Período rápido">
+        {([['diario','Hoje'],['semanal','Semana'],['mensal','Mês']] as const).map(([valor,rotulo]) => (
+          <button key={valor} type="button" onClick={() => setPreset(valor)} aria-pressed={preset === valor} className={`rounded-full px-4 py-2 text-sm font-bold ${preset === valor ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'}`}>{rotulo}</button>
+        ))}
+        <button type="button" onClick={() => setMostrarDetalhes((v) => !v)} aria-expanded={mostrarDetalhes} className="ml-auto rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-slate-700">{mostrarDetalhes ? 'Ocultar detalhes' : 'Ver detalhes'}</button>
+      </div>
+
       {/* Filtros de período */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
         {PRESETS.map((item) => (
@@ -647,6 +665,7 @@ export function DashboardPage() {
         />
       </div>
 
+      {mostrarDetalhes ? (<>
       {/* Composição Detalhada dos Gastos */}
       <section className="rounded-2xl border border-slate-200 bg-white surface-card p-4 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
@@ -702,7 +721,7 @@ export function DashboardPage() {
       </section>
 
       {/* Tempo online */}
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white surface-card p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section id="tempo-online" className="space-y-4 rounded-3xl border border-slate-200 bg-white surface-card p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div>
           <h2 className="text-lg font-bold">Tempo online por plataforma</h2>
           <p className="text-xs text-slate-500">
@@ -984,6 +1003,8 @@ export function DashboardPage() {
           />
         </Suspense>
       </section>
+
+      </>) : null}
 
       {editing ? (
         <p className="text-sm text-slate-500">

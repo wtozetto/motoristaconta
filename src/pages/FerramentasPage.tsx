@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useData } from '../data/DataContext'
 import { useTheme } from '../theme/ThemeContext'
@@ -85,6 +86,12 @@ export function FerramentasPage() {
         </div>
         <p className="mt-3 text-sm"><strong>{ipva.uf}:</strong> {ipva.regra}</p>
         {uf === 'PI' && <p className="mt-1 text-sm">{viagensPi >= 2200 ? '✅ Você atinge o mínimo de 2.200 viagens.' : `Faltam ${2200 - viagensPi} viagens para o mínimo de 2.200.`}</p>}
+        <Link
+          to="/lembretes#central-ipva"
+          className="btn-primary mt-4 inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold"
+        >
+          Abrir Central do IPVA: placa, vencimento e estimativa
+        </Link>
       </section>
 
       <section className={card}>
