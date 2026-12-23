@@ -9,6 +9,7 @@ import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
 import { NotificationsBell } from './NotificationsBell'
 import { SubscriptionNotice } from './SubscriptionNotice'
 import { RodizioNotice } from './RodizioNotice'
+import { PaulistaNotice } from './PaulistaNotice'
 import { Onboarding } from './Onboarding'
 
 type IconName =
@@ -362,6 +363,7 @@ export function Layout() {
 
         <main className="app-content px-4 py-6 pb-28 sm:px-6 md:pb-24 lg:px-8">
           <RodizioNotice />
+          <PaulistaNotice />
           <SubscriptionNotice />
           <Outlet />
         </main>
