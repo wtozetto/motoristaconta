@@ -8,6 +8,7 @@ import { Toast } from './Toast'
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
 import { NotificationsBell } from './NotificationsBell'
 import { SubscriptionNotice } from './SubscriptionNotice'
+import { RodizioNotice } from './RodizioNotice'
 import { Onboarding } from './Onboarding'
 
 type IconName =
@@ -360,6 +361,7 @@ export function Layout() {
         </header>
 
         <main className="app-content px-4 py-6 pb-28 sm:px-6 md:pb-24 lg:px-8">
+          <RodizioNotice />
           <SubscriptionNotice />
           <Outlet />
         </main>
