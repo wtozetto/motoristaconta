@@ -1,4 +1,4 @@
-import { estimativaIpva2027 } from './ipva2027'
+import { estimativaIpva2027, type TipoVeiculoIpva2027 } from './ipva2027'
 
 /**
  * Central do IPVA — funções puras (sem rede, sem log de placa/RENAVAM).
@@ -121,11 +121,11 @@ const arredondaCentavos = (valor: number) => Math.round(valor * 100) / 100
  * reusa estimativaIpva2027 (janeiro −3%, fevereiro integral, 5 parcelas).
  * Retorna null para valor inválido ou UF desconhecida.
  */
-export function estimativaIpvaCentral(valorBase: number, uf: string): EstimativaIpvaCentral | null {
+export function estimativaIpvaCentral(valorBase: number, uf: string, tipo: TipoVeiculoIpva2027 = 'comum'): EstimativaIpvaCentral | null {
   const sigla = uf.trim().toUpperCase()
   if (!Number.isFinite(valorBase) || valorBase <= 0) return null
   if (sigla === 'SP') {
-    const sp = estimativaIpva2027(valorBase)
+    const sp = estimativaIpva2027(valorBase, tipo)
     if (!sp) return null
     return {
       uf: sigla,
