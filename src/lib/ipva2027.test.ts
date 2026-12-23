@@ -25,6 +25,18 @@ describe('estimativaIpva2027', () => {
     expect(estimativaIpva2027(Number.NaN)).toBeNull()
   })
 
+  it('híbrido flex/etanol: mesmo venal a 1% vs 4% comum', () => {
+    const comum = estimativaIpva2027(50000, 'comum')
+    const hibrido = estimativaIpva2027(50000, 'hibrido')
+    expect(comum?.ipva).toBe(2000)
+    expect(hibrido?.aliquota).toBe(0.01)
+    expect(hibrido?.ipva).toBe(500)
+    expect(hibrido?.janeiroComDesconto).toBe(485)
+    expect(hibrido?.fevereiroIntegral).toBe(500)
+    expect(hibrido?.parcela).toBe(100)
+    expect(hibrido?.parcelas).toBe(5)
+  })
+
   it('vencimento por final de placa continua igual', () => {
     expect(ipva2027VencimentoISO('1')).toBe('2027-01-11')
     expect(ipva2027VencimentoISO('0')).toBe('2027-01-22')

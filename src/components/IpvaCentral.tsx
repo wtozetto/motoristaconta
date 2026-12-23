@@ -3,6 +3,7 @@ import { formatBRL, formatDateISO, formatPercent } from '../lib/format'
 import { IPVA_ESTADOS, ipvaDoEstado } from '../lib/ferramentas'
 import {
   IPVA_2027_FONTE,
+  type TipoVeiculoIpva2027,
   ipva2027Observacao,
   ipva2027Titulo,
   ipva2027VencimentoISO,
@@ -75,6 +76,7 @@ export function IpvaCentral({ contasFixas, onAdd }: IpvaCentralProps) {
   const [fipeLoading, setFipeLoading] = useState<string | null>(null)
   const [fipeError, setFipeError] = useState<string | null>(null)
   const [valorVenalManual, setValorVenalManual] = useState(0)
+  const [tipoVeiculo, setTipoVeiculo] = useState<TipoVeiculoIpva2027>('comum')
 
   const placaOk = placaValida(placa)
   const finalPlaca = finalDaPlaca(placa)
@@ -83,7 +85,7 @@ export function IpvaCentral({ contasFixas, onAdd }: IpvaCentralProps) {
   const vencimentoSP = uf === 'SP' && finalPlaca ? ipva2027VencimentoISO(finalPlaca) : null
 
   const valorBaseEstimativa = fipeVeiculo?.valor ?? valorVenalManual
-  const estimativa = estimativaIpvaCentral(valorBaseEstimativa, uf)
+  const estimativa = estimativaIpvaCentral(valorBaseEstimativa, uf, tipoVeiculo)
 
   const tituloLembrete =
     uf === 'SP' && finalPlaca ? ipva2027Titulo(finalPlaca) : `IPVA 2027 (${uf})`
@@ -492,6 +494,15 @@ export function IpvaCentral({ contasFixas, onAdd }: IpvaCentralProps) {
             {fipeVeiculo.mesReferencia ? ` (${fipeVeiculo.mesReferencia})` : ''}
           </p>
         ) : null}
+        {uf === 'SP' ? (
+          <label className="block text-sm sm:max-w-xs">
+            Tipo do veículo (SP 2027)
+            <select value={tipoVeiculo} onChange={(e)=>setTipoVeiculo(e.target.value as TipoVeiculoIpva2027)} className={inputClass}>
+              <option value="comum">Carro comum — 4%</option>
+              <option value="hibrido">Híbrido flex ou a etanol — 1%</option>
+            </select>
+          </label>
+        ) : null}
         <div className="sm:max-w-xs">
           <MoneyInput
             id="central-ipva-valor-venal"
@@ -505,7 +516,7 @@ export function IpvaCentral({ contasFixas, onAdd }: IpvaCentralProps) {
           <div className="space-y-1 text-sm">
             <p>
               IPVA estimado em {estimativa.uf}: <strong>{formatBRL(estimativa.ipva)}</strong>{' '}
-              (alíquota de passeio de {formatPercent(estimativa.aliquota)} sobre{' '}
+              (alíquota de {formatPercent(estimativa.aliquota)} sobre{' '}
               {formatBRL(estimativa.valorBase)})
             </p>
             {estimativa.janeiroComDesconto !== null ? (

@@ -19,7 +19,7 @@ describe('Ipva2027Reminder', () => {
     expect(screen.getAllByText(/R\$\s?2\.000,00/)).toHaveLength(2) // IPVA estimado e fevereiro integral
     expect(screen.getByText(/R\$\s?1\.940,00/)).toBeTruthy()
     expect(screen.getByText(/5x de R\$\s?400,00/)).toBeTruthy()
-    expect(screen.getAllByText(/alíquota de 4% para carros de passeio/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/híbrido flex\/etanol/i).length).toBeGreaterThan(0)
     expect(screen.getByText(/valor oficial é o da guia/i)).toBeTruthy()
   })
 })

@@ -4,6 +4,7 @@ import {
   IPVA_2027_FINAIS,
   IPVA_2027_FONTE,
   estimativaIpva2027,
+  type TipoVeiculoIpva2027,
   ipva2027Observacao,
   ipva2027Titulo,
   ipva2027VencimentoISO,
@@ -24,7 +25,8 @@ interface Ipva2027ReminderProps {
 export function Ipva2027Reminder({ contasFixas, onAdd }: Ipva2027ReminderProps) {
   const [finalPlaca, setFinalPlaca] = useState('')
   const [valorVenal, setValorVenal] = useState(0)
-  const estimativa = estimativaIpva2027(valorVenal)
+  const [tipoVeiculo, setTipoVeiculo] = useState<TipoVeiculoIpva2027>('comum')
+  const estimativa = estimativaIpva2027(valorVenal, tipoVeiculo)
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -105,19 +107,26 @@ export function Ipva2027Reminder({ contasFixas, onAdd }: Ipva2027ReminderProps) 
         </div>
       ) : null}
       <div className="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+        <label className="block text-sm sm:max-w-xs">
+          Tipo do veículo
+          <select value={tipoVeiculo} onChange={(e)=>setTipoVeiculo(e.target.value as TipoVeiculoIpva2027)} className="mt-1 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-950">
+            <option value="comum">Carro comum — 4%</option>
+            <option value="hibrido">Híbrido flex ou a etanol — 1%</option>
+          </select>
+        </label>
         <div className="sm:max-w-xs">
           <MoneyInput
             id="ipva-2027-valor-venal"
             label="Valor venal do veículo (R$)"
             value={valorVenal}
             onChange={setValorVenal}
-            hint="Estimativa com alíquota de 4% para carros de passeio (SP)."
+            hint="Comum: 4%. Híbrido flex/etanol: 1% (SP 2027)."
           />
         </div>
         {estimativa ? (
           <div className="space-y-1 text-sm">
             <p>
-              IPVA estimado: <strong>{formatBRL(estimativa.ipva)}</strong> (4% de{' '}
+              IPVA estimado: <strong>{formatBRL(estimativa.ipva)}</strong> ({tipoVeiculo === 'hibrido' ? '1%' : '4%'} de{' '}
               {formatBRL(estimativa.valorVenal)})
             </p>
             <p>
@@ -140,7 +149,7 @@ export function Ipva2027Reminder({ contasFixas, onAdd }: Ipva2027ReminderProps) 
           </p>
         )}
         <p className="text-xs text-slate-500">
-          É uma estimativa com a alíquota de 4% para carros de passeio. O valor oficial é o da
+          É uma estimativa: 4% carro comum ou 1% híbrido flex/etanol (SP 2027). O valor oficial é o da
           guia do IPVA.
         </p>
       </div>
