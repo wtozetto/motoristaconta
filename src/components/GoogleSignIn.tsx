@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadGisScript } from '../auth/gis'
 import { useAuth } from '../auth/AuthContext'
+import { googleButtonWidth } from './googleButtonWidth'
 
 export function GoogleSignIn() {
   const { loginWithCredential, loginDevBypass } = useAuth()
@@ -12,6 +13,7 @@ export function GoogleSignIn() {
 
   useEffect(() => {
     let active = true
+    let cleanupObserver: (() => void) | undefined
     if (!clientId || !buttonRef.current) return
     void loadGisScript()
       .then(() => {
@@ -28,28 +30,41 @@ export function GoogleSignIn() {
               .finally(() => setBusy(false))
           },
         })
-        window.google.accounts.id.renderButton(buttonRef.current, {
-          theme: 'outline',
-          size: 'large',
-          text: 'signin_with',
-          shape: 'rectangular',
-          width: Math.max(240, Math.min(320, buttonRef.current.clientWidth || 320)),
-          locale: 'pt-BR',
-        })
+        const render = () => {
+          if (!active || !buttonRef.current || !window.google?.accounts.id) return
+          const available = buttonRef.current.parentElement?.clientWidth ?? 320
+          const width = googleButtonWidth(available)
+          buttonRef.current.replaceChildren()
+          window.google.accounts.id.renderButton(buttonRef.current, {
+            theme: 'outline',
+            size: 'large',
+            text: 'signin_with',
+            shape: 'rectangular',
+            width,
+            locale: 'pt-BR',
+          })
+        }
+        render()
+        const observer = typeof ResizeObserver !== 'undefined' && buttonRef.current.parentElement
+          ? new ResizeObserver(render)
+          : null
+        if (observer && buttonRef.current.parentElement) observer.observe(buttonRef.current.parentElement)
+        cleanupObserver = () => observer?.disconnect()
       })
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : 'Falha ao carregar o login Google.')
       })
     return () => {
       active = false
+      cleanupObserver?.()
     }
   }, [clientId, loginWithCredential])
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <div className="flex w-full min-w-0 flex-col items-center gap-4">
       {clientId ? (
-        <div className="relative flex min-h-11 w-full justify-center [&>div]:max-w-full">
-          <div ref={buttonRef} className={busy ? 'pointer-events-none opacity-50' : ''} />
+        <div className="relative min-h-10 w-full min-w-0 max-w-full overflow-hidden">
+          <div ref={buttonRef} className={`flex w-full min-w-0 max-w-full justify-center [&>*]:max-w-full ${busy ? 'pointer-events-none opacity-50' : ''}`} />
           {busy ? <span className="mt-2 block text-center text-sm">Conectando…</span> : null}
         </div>
       ) : (
