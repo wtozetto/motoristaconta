@@ -83,3 +83,21 @@ describe('ferramentas', () => {
     expect(r.ganhoBrutoNecessario).toBeNull()
   })
 })
+
+import { custoCompletoPorKm } from './ferramentas'
+describe('custoCompletoPorKm', () => {
+  it('soma os cinco componentes', () => {
+    const r = custoCompletoPorKm({ precoLitro: 6, kmPorLitro: 12, manutencaoMensal: 300, pneusJogo: 2000, pneusVidaKm: 40000, seguroMensal: 250, valorCarro: 60000, depreciacaoAnualPercent: 10, kmMes: 5000 })
+    expect(r.combustivelPorKm).toBeCloseTo(0.5)
+    expect(r.manutencaoPorKm).toBeCloseTo(0.06)
+    expect(r.pneusPorKm).toBeCloseTo(0.05)
+    expect(r.seguroPorKm).toBeCloseTo(0.05)
+    expect(r.depreciacaoPorKm).toBeCloseTo(0.1)
+    expect(r.totalPorKm).toBeCloseTo(0.76)
+    expect(r.totalMes).toBeCloseTo(3800)
+  })
+  it('não divide por zero', () => {
+    const r = custoCompletoPorKm({ precoLitro: 6, kmPorLitro: 0, manutencaoMensal: 300, pneusJogo: 2000, pneusVidaKm: 0, seguroMensal: 250, valorCarro: 60000, depreciacaoAnualPercent: 10, kmMes: 0 })
+    expect(r.totalPorKm).toBe(0)
+  })
+})

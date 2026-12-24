@@ -195,3 +195,33 @@ export function compararPasse(p: PasseInput): PasseResultado {
     horasEquilibrio: economiaPorHora > 0 && p.preco > 0 ? p.preco / economiaPorHora : null,
   }
 }
+
+/* 8) Custo completo por km — combustível + manutenção + pneus + seguro + depreciação.
+   Todos os valores são editáveis pelo motorista; nada é presumido como preço oficial. */
+export interface CustoKmInput {
+  precoLitro: number // R$/L do combustível (ou R$/kWh)
+  kmPorLitro: number // consumo do carro (km/L ou km/kWh)
+  manutencaoMensal: number // R$/mês (óleo, freio, revisão, reparos)
+  pneusJogo: number // R$ do jogo de pneus
+  pneusVidaKm: number // km que o jogo dura
+  seguroMensal: number // R$/mês (seguro/proteção veicular)
+  valorCarro: number // R$ atual do carro
+  depreciacaoAnualPercent: number // % do valor perdido por ano
+  kmMes: number // km rodados no mês (rateia os custos mensais)
+}
+export interface CustoKmResultado {
+  combustivelPorKm: number; manutencaoPorKm: number; pneusPorKm: number
+  seguroPorKm: number; depreciacaoPorKm: number
+  totalPorKm: number; totalMes: number
+}
+export function custoCompletoPorKm(i: CustoKmInput): CustoKmResultado {
+  const kmMes = Math.max(0, i.kmMes)
+  const combustivelPorKm = i.kmPorLitro > 0 ? Math.max(0, i.precoLitro) / i.kmPorLitro : 0
+  const manutencaoPorKm = kmMes > 0 ? Math.max(0, i.manutencaoMensal) / kmMes : 0
+  const pneusPorKm = i.pneusVidaKm > 0 ? Math.max(0, i.pneusJogo) / i.pneusVidaKm : 0
+  const seguroPorKm = kmMes > 0 ? Math.max(0, i.seguroMensal) / kmMes : 0
+  const depreciacaoMensal = (Math.max(0, i.valorCarro) * Math.min(100, Math.max(0, i.depreciacaoAnualPercent))) / 100 / 12
+  const depreciacaoPorKm = kmMes > 0 ? depreciacaoMensal / kmMes : 0
+  const totalPorKm = combustivelPorKm + manutencaoPorKm + pneusPorKm + seguroPorKm + depreciacaoPorKm
+  return { combustivelPorKm, manutencaoPorKm, pneusPorKm, seguroPorKm, depreciacaoPorKm, totalPorKm, totalMes: totalPorKm * kmMes }
+}
