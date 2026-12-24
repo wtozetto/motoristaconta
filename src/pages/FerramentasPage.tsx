@@ -8,7 +8,7 @@ import type { TimeEntry } from '../types'
 import { formatBRL, formatNumber2, formatPercent, todayISO } from '../lib/format'
 import {
   IPVA_ESTADOS, compararPasse, consumoReal, ipvaDoEstado, mapaMelhoresDias, melhorCombustivel,
-  metaDoDia, resumoImposto, simularCenario, type Cenario, type PasseInput,
+  custoCompletoPorKm, metaDoDia, resumoImposto, simularCenario, type Cenario, type CustoKmInput, type PasseInput,
 } from '../lib/ferramentas'
 
 const card = 'rounded-2xl border border-amber-200 bg-white p-4 shadow-sm dark:border-amber-900/40 dark:bg-slate-900'
@@ -45,7 +45,12 @@ export function FerramentasPage() {
     { nome: 'Alugado elétrico', custoFixoSemanal: 1300, kmSemana: 1200, horasSemana: 50, consumoPorKm: 0.15, precoEnergia: 1.0, manutencaoPorKm: 0.02, ganhoBrutoSemanal: 3000 },
   ])
 
+  const [custoKm, setCustoKm] = useState<CustoKmInput>(() => {
+    try { return { precoLitro: 6.37, kmPorLitro: 12, manutencaoMensal: 300, pneusJogo: 2000, pneusVidaKm: 40000, seguroMensal: 250, valorCarro: 60000, depreciacaoAnualPercent: 10, kmMes: 5000, ...JSON.parse(localStorage.getItem('mc-custo-km') ?? '{}') } }
+    catch { return { precoLitro: 6.37, kmPorLitro: 12, manutencaoMensal: 300, pneusJogo: 2000, pneusVidaKm: 40000, seguroMensal: 250, valorCarro: 60000, depreciacaoAnualPercent: 10, kmMes: 5000 } }
+  })
   useEffect(() => { localStorage.setItem('mc-uf', uf) }, [uf])
+  useEffect(() => { localStorage.setItem('mc-custo-km', JSON.stringify(custoKm)) }, [custoKm])
   useEffect(() => {
     if (!supabase || !session?.supabaseUserId) return
     let active = true
@@ -70,7 +75,7 @@ export function FerramentasPage() {
     <div className="mx-auto max-w-5xl space-y-5">
       <header>
         <h1 className="text-2xl font-bold">Ferramentas do motorista</h1>
-        <p className="text-sm text-slate-500">IPVA, imposto, meta do dia, simulador, consumo real, melhores dias e comparador de passes — usando seus lançamentos.</p>
+        <p className="text-sm text-slate-500">IPVA, imposto, meta do dia, simulador, consumo real, melhores dias, comparador de passes e custo completo por km — usando seus lançamentos.</p>
       </header>
 
       <section className={card}>
@@ -271,6 +276,37 @@ export function FerramentasPage() {
           Exemplo de conta: pacote de R$ 100, taxa atual de 25% e ganho médio de R$ 20/corrida → economia de R$ 5/corrida → equilíbrio em 20 corridas.
           Se o seu pacote reduzir a taxa sem zerar, a economia real será menor que a calculada aqui.
         </p>
+      </section>
+
+      <section className={card}>
+        <h2 className="font-bold">8. Custo completo por km</h2>
+        <p className="mt-1 text-sm text-slate-500">Quanto cada quilômetro custa de verdade, somando combustível, manutenção, pneus, seguro e depreciação. Edite com seus números — recalcula na hora e fica salvo neste aparelho. Compare com seu ganho por km e com o lucro líquido por hora do Dashboard.</p>
+        {(() => {
+          const r = custoCompletoPorKm(custoKm)
+          const set = (patch: Partial<CustoKmInput>) => setCustoKm({ ...custoKm, ...patch })
+          const linhas: [string, number][] = [
+            ['Combustível', r.combustivelPorKm], ['Manutenção', r.manutencaoPorKm],
+            ['Pneus', r.pneusPorKm], ['Seguro/proteção', r.seguroPorKm], ['Depreciação', r.depreciacaoPorKm],
+          ]
+          return (<>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <Num label="Preço do litro (R$)" value={custoKm.precoLitro} step="0.01" onChange={(n) => set({ precoLitro: n })} />
+              <Num label="Consumo do carro (km/L)" value={custoKm.kmPorLitro} step="0.1" onChange={(n) => set({ kmPorLitro: n })} />
+              <Num label="Km rodados no mês" value={custoKm.kmMes} onChange={(n) => set({ kmMes: n })} />
+              <Num label="Manutenção por mês (R$)" value={custoKm.manutencaoMensal} step="0.01" onChange={(n) => set({ manutencaoMensal: n })} />
+              <Num label="Jogo de pneus (R$)" value={custoKm.pneusJogo} step="0.01" onChange={(n) => set({ pneusJogo: n })} />
+              <Num label="Vida do jogo de pneus (km)" value={custoKm.pneusVidaKm} onChange={(n) => set({ pneusVidaKm: n })} />
+              <Num label="Seguro/proteção por mês (R$)" value={custoKm.seguroMensal} step="0.01" onChange={(n) => set({ seguroMensal: n })} />
+              <Num label="Valor atual do carro (R$)" value={custoKm.valorCarro} step="0.01" onChange={(n) => set({ valorCarro: n })} />
+              <Num label="Depreciação ao ano (%)" value={custoKm.depreciacaoAnualPercent} step="0.1" onChange={(n) => set({ depreciacaoAnualPercent: Math.min(100, n) })} />
+            </div>
+            <ul className="mt-3 space-y-1 text-sm">
+              {linhas.map(([nome, v]) => <li key={nome} className="flex justify-between border-b border-dashed pb-1 dark:border-slate-800"><span>{nome}</span><strong>{formatBRL(v)}/km</strong></li>)}
+            </ul>
+            <p className="mt-3 text-base">Custo completo: <strong>{formatBRL(r.totalPorKm)}/km</strong> · ≈ {formatBRL(r.totalMes)}/mês rodando {custoKm.kmMes.toLocaleString('pt-BR')} km.</p>
+            <p className="mt-1 text-sm text-slate-500">Corrida que paga menos que {formatBRL(r.totalPorKm)}/km (contando ida até o passageiro) sai no prejuízo. Valores iniciais são exemplos editáveis, não preços oficiais.</p>
+          </>)
+        })()}
       </section>
 
     </div>
