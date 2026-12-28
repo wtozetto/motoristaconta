@@ -436,6 +436,17 @@ export function DashboardPage() {
         </div>
       </header>
 
+      <Link
+        to="/ferramentas#vale-corrida"
+        className="flex items-center justify-between gap-3 rounded-2xl bg-emerald-600 p-4 text-white shadow-sm"
+      >
+        <span>
+          <span className="block text-lg font-extrabold">🚦 Vale a corrida?</span>
+          <span className="block text-sm">Veredito verde, amarelo ou vermelho antes de aceitar — já com reserva e custo fixo.</span>
+        </span>
+        <span aria-hidden="true" className="text-2xl font-bold">›</span>
+      </Link>
+
       <section aria-label="Resumo de hoje" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <article className="card p-4"><p className="text-xs text-slate-500">Lucro hoje</p><p className={`text-xl font-bold ${lucroHoje >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{formatBRL(lucroHoje)}</p><p className="text-xs text-slate-500">Ganhos {formatBRL(todayMetrics.totalGanhos)}</p></article>
         <article className="card p-4"><p className="text-xs text-slate-500">Lucro/hora (período)</p><p className="text-xl font-bold">{lucroPorHora === null ? '—' : formatBRL(lucroPorHora)}</p><p className="text-xs text-slate-500">Sem horas registradas mostra —</p></article>
