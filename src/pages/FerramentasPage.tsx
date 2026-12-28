@@ -116,7 +116,7 @@ export function FerramentasPage() {
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
           <li>Restam {formatBRL(imposto.restanteTeto)} até o teto; projeção do ano: {formatBRL(imposto.projecaoAnual)}{imposto.alerta === 'estouro' ? ' — ⚠️ acima do teto, fale com um contador.' : '.'}</li>
           <li>Nanoempreendedor (sem CNPJ, fora de IBS/CBS): só 25% do bruto conta — {formatBRL(imposto.receitaNano)} de {formatBRL(imposto.tetoNanoMotorista)}: {imposto.cabeNano ? 'você cabe hoje.' : 'acima do limite.'} Quem é MEI não é nanoempreendedor.</li>
-          <li>MEI: DAS vence dia 20 todo mês; declaração anual (DASN-SIMEI) até 31/05. O valor do DAS de 2027 ainda é projeção, até sair o decreto do salário mínimo.</li>
+          <li>MEI: DAS vence dia 20 todo mês (a guia de janeiro/2027 vence em 22/02/2027); declaração anual (DASN-SIMEI) até 31/05. DAS 2027: salário mínimo de R$ 1.743,00 (Decreto nº 13.219/2026), INSS de R$ 87,15; serviços somam R$ 92,15 (INSS + ISS de R$ 5,00). ⚠️ Ainda falta confirmar no PGMEI se o R$ 1,00 de CBS/IBS entra já em janeiro/fevereiro (total R$ 93,15) ou só a partir de março — confira o valor da guia antes de pagar.</li>
           <li>Autônomo: reserva de IR sugerida de {formatBRL(imposto.reservaIrMensalSugerida)}/mês (estimativa simplificada).</li>
         </ul>
         <p className="mt-2 text-xs text-slate-500">Estimativas para planejamento — não substituem um contador. Teto 2027 (LC 238/2026) depende de confirmação no orçamento federal.</p>
