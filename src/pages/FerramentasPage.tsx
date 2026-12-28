@@ -10,6 +10,7 @@ import {
   IPVA_ESTADOS, compararPasse, consumoReal, ipvaDoEstado, mapaMelhoresDias, melhorCombustivel,
   custoCompletoPorKm, metaDoDia, resumoImposto, simularCenario, type Cenario, type CustoKmInput, type PasseInput,
 } from '../lib/ferramentas'
+import { ValeCorrida } from '../components/ValeCorrida'
 
 const card = 'rounded-2xl border border-amber-200 bg-white p-4 shadow-sm dark:border-amber-900/40 dark:bg-slate-900'
 const input = 'mt-1 h-10 w-full rounded-lg border px-3 dark:border-slate-700 dark:bg-slate-950'
@@ -75,8 +76,13 @@ export function FerramentasPage() {
     <div className="mx-auto max-w-5xl space-y-5">
       <header>
         <h1 className="text-2xl font-bold">Ferramentas do motorista</h1>
-        <p className="text-sm text-slate-500">IPVA, imposto, meta do dia, simulador, consumo real, melhores dias, comparador de passes e custo completo por km — usando seus lançamentos.</p>
+        <p className="text-sm text-slate-500">Vale a corrida, IPVA, imposto, meta do dia, simulador, consumo real, melhores dias, comparador de passes e custo completo por km — usando seus lançamentos.</p>
       </header>
+
+      <section id="vale-corrida" className={card}>
+        <h2 className="text-lg font-bold">🚦 Vale a corrida?</h2>
+        <ValeCorrida custoKm={custoKm} />
+      </section>
 
       <section className={card}>
         <h2 className="font-bold">1. IPVA 2027 — seu estado isenta?</h2>
