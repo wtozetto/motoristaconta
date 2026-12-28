@@ -116,7 +116,7 @@ export function FerramentasPage() {
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
           <li>Restam {formatBRL(imposto.restanteTeto)} até o teto; projeção do ano: {formatBRL(imposto.projecaoAnual)}{imposto.alerta === 'estouro' ? ' — ⚠️ acima do teto, fale com um contador.' : '.'}</li>
           <li>Nanoempreendedor (sem CNPJ, fora de IBS/CBS): só 25% do bruto conta — {formatBRL(imposto.receitaNano)} de {formatBRL(imposto.tetoNanoMotorista)}: {imposto.cabeNano ? 'você cabe hoje.' : 'acima do limite.'} Quem é MEI não é nanoempreendedor.</li>
-          <li>MEI: DAS vence dia 20 todo mês; declaração anual (DASN-SIMEI) até 31/05.</li>
+          <li>MEI: DAS vence dia 20 todo mês; declaração anual (DASN-SIMEI) até 31/05. O valor do DAS de 2027 ainda é projeção, até sair o decreto do salário mínimo.</li>
           <li>Autônomo: reserva de IR sugerida de {formatBRL(imposto.reservaIrMensalSugerida)}/mês (estimativa simplificada).</li>
         </ul>
         <p className="mt-2 text-xs text-slate-500">Estimativas para planejamento — não substituem um contador. Teto 2027 (LC 238/2026) depende de confirmação no orçamento federal.</p>
