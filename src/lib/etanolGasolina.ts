@@ -1,15 +1,15 @@
 /**
  * Calculadora etanol ou gasolina (regra dos 70%).
  *
- * Preços iniciais: médias da ANP em São Paulo na semana de 6 a 12/12/2026.
+ * Preços iniciais: médias da ANP em São Paulo na semana de 20 a 26/12/2026.
  * São apenas valores de partida, editáveis pelo usuário na tela; a regra
  * dos 70% é uma referência geral e o resultado real depende do consumo
  * de cada veículo flex, sem promessa de economia individual.
  */
-export const PRECO_INICIAL_GASOLINA = 6.37
-export const PRECO_INICIAL_ETANOL = 4.23
+export const PRECO_INICIAL_GASOLINA = 6.36
+export const PRECO_INICIAL_ETANOL = 4.27
 export const FONTE_PRECOS_INICIAIS =
-  'Preços iniciais: médias da ANP em SP, semana de 6 a 12/12/2026. Edite para os preços do seu posto.'
+  'Preços iniciais: médias da ANP em SP, semana de 20 a 26/12/2026. Edite para os preços do seu posto.'
 export const LIMIAR_ETANOL = 0.7
 
 export type CombustivelCompensa = 'etanol' | 'gasolina' | 'empate'

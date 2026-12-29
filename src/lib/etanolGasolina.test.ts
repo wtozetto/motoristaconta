@@ -7,12 +7,12 @@ import {
 } from './etanolGasolina'
 
 describe('calculadora etanol ou gasolina', () => {
-  it('com os preços iniciais da ANP-SP indica etanol (66,4%)', () => {
+  it('com os preços iniciais da ANP-SP indica etanol (67,1%)', () => {
     const resultado = calcularEtanolGasolina(PRECO_INICIAL_GASOLINA, PRECO_INICIAL_ETANOL)
     expect(resultado).not.toBeNull()
-    expect(resultado?.relacao).toBeCloseTo(0.664, 3)
+    expect(resultado?.relacao).toBeCloseTo(0.671, 3)
     expect(resultado?.compensa).toBe('etanol')
-    expect(resultado?.precoLimiteEtanol).toBeCloseTo(4.459, 3)
+    expect(resultado?.precoLimiteEtanol).toBeCloseTo(4.452, 3)
   })
 
   it('indica gasolina quando o etanol passa de 70% do preço', () => {
