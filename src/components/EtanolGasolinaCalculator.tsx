@@ -14,7 +14,7 @@ function precoParaCampo(valor: number): string {
 
 /**
  * Calculadora etanol ou gasolina pela regra dos 70%. Os preços iniciais
- * são médias da ANP em SP (semana de 6 a 12/12/2026) e ficam editáveis;
+ * são médias da ANP em SP (semana de 20 a 26/12/2026) e ficam editáveis;
  * nada é salvo nem enviado, é só uma conta na tela.
  */
 export function EtanolGasolinaCalculator() {
